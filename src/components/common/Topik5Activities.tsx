@@ -819,11 +819,22 @@ export function Topik5Aktivitas3({ answers = {}, onSave }: ActivityProps) {
  answers.k2_balasan? [answers.k2_balasan]: []
  );
 
- const update = (key: string, val: string) => {
- const next = {...data, [key]: val };
- setData(next);
- onSave?.(next);
- };
+  const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (saveTimer.current) clearTimeout(saveTimer.current);
+    };
+  }, []);
+
+  const update = (key: string, val: string) => {
+    const next = { ...data, [key]: val };
+    setData(next);
+    if (saveTimer.current) clearTimeout(saveTimer.current);
+    saveTimer.current = setTimeout(() => {
+      onSave?.(next);
+    }, 600);
+  };
 
  const kirimKomentarTiktok = () => {
  const teks = tiktokDraft.trim();

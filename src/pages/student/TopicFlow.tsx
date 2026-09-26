@@ -1,5 +1,5 @@
-import { useState, useEffect, useCallback, useMemo } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
 import { motion, AnimatePresence } from 'motion/react';
 import {
   ArrowLeft,
@@ -12,6 +12,7 @@ import {
   Sparkles,
   Send,
   CheckCircle2,
+  RotateCcw,
 } from 'lucide-react';
 import {
   doc,
@@ -203,12 +204,6 @@ const getTopicBadgeByTopicId = (topicId?: string) =>
 const isTopicSubmittedOrCompleted = (progress?: BadgeProgressSnapshot | null) =>
   progress?.status === 'completed' || progress?.submissionStatus === 'submitted';
 
-const getSavedStepIndex = (topic: any, savedStep?: number) => {
-  const lastStepIndex = Math.max(0, (topic?.steps?.length || 1) - 1);
-  const parsedStep = Number(savedStep);
-  const normalizedStep = Number.isFinite(parsedStep) ? parsedStep : 0;
-  return Math.max(0, Math.min(lastStepIndex, normalizedStep));
-};
 
 const getUnlockedBadgeIdsFromProgress = (progressList: BadgeProgressSnapshot[]) => {
   const ids = new Set<string>();
@@ -327,6 +322,7 @@ const getTopic1Page2MissingItems = (answers: Record<string, any>, topic: any) =>
 
 export default function TopicFlow() {
   const { topicId } = useParams<{ topicId: string }>();
+  const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const { user, userProfile } = useAuth();
   const { topics: topicModules, loading: modulesLoading } = useModules();
@@ -414,9 +410,7 @@ export default function TopicFlow() {
           const list = getDemoProgressList(studentUid);
           let prog = list.find((p: any) => p.topicId === topicId);
 
-          let stepIndex = 0;
           if (prog) {
-            stepIndex = getSavedStepIndex(topic, prog.currentStep);
             if (isTopicSubmittedOrCompleted(prog)) {
               setCompletedScore(prog.quizScore ?? prog.score ?? 100);
             }
@@ -437,8 +431,12 @@ export default function TopicFlow() {
             };
             saveDemoProgress(prog);
           }
-          setCurrentStep(stepIndex);
-          setCurrentPage(getPageForStepIndex(topic, stepIndex));
+          // When opening a topic, always start from Page 1 (1. Bersiap Belajar) unless specified in URL query
+          const pageParam = Number(searchParams.get('page'));
+          const targetPage = pageParam >= 1 && pageParam <= 3 ? pageParam : 1;
+          const targetStep = getFirstStepIndexForPage(topic, targetPage);
+          setCurrentStep(targetStep);
+          setCurrentPage(targetPage);
 
           // Fetch draft answers
           const draft = getDemoResponse(studentUid, topicId);
@@ -465,10 +463,8 @@ export default function TopicFlow() {
 
         const progSnap = await getDoc(doc(db, 'progress', progressDocId));
 
-        let stepIndex = 0;
         if (progSnap.exists()) {
           const progData = progSnap.data();
-          stepIndex = getSavedStepIndex(topic, progData.currentStep);
           if (isTopicSubmittedOrCompleted(progData)) {
             setCompletedScore(progData.quizScore ?? progData.score ?? 100);
           }
@@ -489,8 +485,12 @@ export default function TopicFlow() {
             startedAt: serverTimestamp(),
           });
         }
-        setCurrentStep(stepIndex);
-        setCurrentPage(getPageForStepIndex(topic, stepIndex));
+        // When opening a topic, always start from Page 1 (1. Bersiap Belajar) unless specified in URL query
+        const pageParam = Number(searchParams.get('page'));
+        const targetPage = pageParam >= 1 && pageParam <= 3 ? pageParam : 1;
+        const targetStep = getFirstStepIndexForPage(topic, targetPage);
+        setCurrentStep(targetStep);
+        setCurrentPage(targetPage);
 
         // Fetch draft answers
         const respSnap = await getDoc(doc(db, 'student_topic_responses', progressDocId));
@@ -519,53 +519,79 @@ export default function TopicFlow() {
     };
 
     loadData();
-  }, [guruId, studentUid, topicId, topic]);
+  }, [guruId, studentUid, topicId, topic, searchParams]);
 
-  // Helper to save draft answers
+  // Helper to save draft answers with debouncing to prevent network/re-render freezes
+  const saveDraftTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
   const saveDraft = useCallback(
-    async (updatedAnswers: Record<string, any>, simRes: any = null) => {
+    async (updatedAnswers: Record<string, any>, simRes: any = null, immediate = false) => {
       if (!studentUid || !topicId) return;
-      const progressDocId = `${studentUid}_${topicId}`;
-      const payload = {
-        studentUid,
-        uid: studentUid,
-        guruId,
-        topicId,
-        moduleId: 'aku-cerdas-digital',
-        step: currentStep,
-        answers: updatedAnswers,
-        simulationResult: simRes || simulationResult,
-        isDraft: true,
-      };
 
-      if (!db) {
-        saveDemoResponse({
-          ...payload,
-          id: progressDocId,
-          lastSaved: Date.now(),
-        });
-        return;
+      if (saveDraftTimerRef.current) {
+        clearTimeout(saveDraftTimerRef.current);
+        saveDraftTimerRef.current = null;
       }
 
-      const dbPayload = {
-        ...payload,
-        lastSaved: serverTimestamp(),
+      const executeSave = async () => {
+        const progressDocId = `${studentUid}_${topicId}`;
+        const payload = {
+          studentUid,
+          uid: studentUid,
+          guruId,
+          topicId,
+          moduleId: 'aku-cerdas-digital',
+          step: currentStep,
+          answers: updatedAnswers,
+          simulationResult: simRes || simulationResult,
+          isDraft: true,
+        };
+
+        if (!db) {
+          saveDemoResponse({
+            ...payload,
+            id: progressDocId,
+            lastSaved: Date.now(),
+          });
+          return;
+        }
+
+        const dbPayload = {
+          ...payload,
+          lastSaved: serverTimestamp(),
+        };
+
+        try {
+          if (!navigator.onLine) {
+            enqueue('student_topic_responses', progressDocId, dbPayload, 'set');
+          } else {
+            await setDoc(doc(db!, 'student_topic_responses', progressDocId), dbPayload, { merge: true });
+          }
+        } catch (err) {
+          safeLog('warn', 'Failed to save draft online. Trying offline queue', err);
+          enqueue('student_topic_responses', progressDocId, dbPayload, 'set');
+        }
       };
 
-      try {
-        // Optimistic offline queue fallback
-        if (!navigator.onLine) {
-          enqueue('student_topic_responses', progressDocId, dbPayload, 'set');
-        } else {
-          await setDoc(doc(db!, 'student_topic_responses', progressDocId), dbPayload, { merge: true });
-        }
-      } catch (err) {
-        safeLog('warn', 'Failed to save draft online. Trying offline queue', err);
-        enqueue('student_topic_responses', progressDocId, dbPayload, 'set');
+      if (immediate) {
+        await executeSave();
+      } else {
+        saveDraftTimerRef.current = setTimeout(() => {
+          executeSave();
+        }, 700);
       }
     },
     [guruId, studentUid, topicId, currentStep, simulationResult]
   );
+
+  // Clean up timer on unmount
+  useEffect(() => {
+    return () => {
+      if (saveDraftTimerRef.current) {
+        clearTimeout(saveDraftTimerRef.current);
+      }
+    };
+  }, []);
 
   // Auto-save helpers per step
   const handleAnswerChange = useCallback(
@@ -587,6 +613,48 @@ export default function TopicFlow() {
     },
     [handleAnswerChange, isTopic1Page2Submitted]
   );
+
+  const handleUnlockTopic1Page2 = useCallback(async () => {
+    if (!studentUid || !topicId || !isTopic1Page2Submitted) return;
+
+    const confirmUnlock = window.confirm(
+      'Buka kunci jawaban Halaman 2 untuk diperbaiki? Jawabanmu sebelumnya akan tetap tersimpan dan bisa kamu edit kembali.'
+    );
+    if (!confirmUnlock) return;
+
+    const updatedAnswers = { ...answers };
+    delete updatedAnswers[TOPIC1_PAGE2_SUBMISSION_KEY];
+    setAnswers(updatedAnswers);
+
+    const progressDocId = `${studentUid}_${topicId}`;
+    const payload = {
+      answers: updatedAnswers,
+      page2ActivitySubmitted: false,
+    };
+
+    if (!db) {
+      saveDemoResponse({
+        id: progressDocId,
+        studentUid,
+        uid: studentUid,
+        guruId,
+        topicId,
+        moduleId: 'aku-cerdas-digital',
+        step: currentStep,
+        isDraft: true,
+        answers: updatedAnswers,
+        page2ActivitySubmitted: false,
+        lastSaved: Date.now(),
+      });
+    } else {
+      try {
+        await setDoc(doc(db, 'student_topic_responses', progressDocId), payload, { merge: true });
+      } catch (err) {
+        enqueue('student_topic_responses', progressDocId, payload, 'set');
+      }
+    }
+    alert('Kunci jawaban Halaman 2 telah dibuka. Kamu bisa mengubah atau melengkapi jawabanmu kembali.');
+  }, [answers, guruId, isTopic1Page2Submitted, studentUid, topicId]);
 
   const handleTopic1Page2Submit = useCallback(async () => {
     if (!studentUid || !topicId || !topic || isTopic1Page2Submitted || page2Submitting) return;
@@ -1051,26 +1119,53 @@ export default function TopicFlow() {
         };
         saveDemoProgress(localProgress);
 
-        const bestEssay = formattedTextAnswers[0]?.answer || '';
-        if (bestEssay.trim().length > 15) {
-          saveDemoGalleryItem({
-            id: `${studentUid}_${topicId}`,
-            uid: studentUid,
-            studentUid,
-            guruId,
-            displayName: userProfile?.displayName || 'Petualang Cerdas',
-            studentName: userProfile?.displayName || 'Petualang Cerdas',
-            avatar: userProfile?.avatarEmoji || '',
-            topicId,
-            topicTitle: topic.title,
-            content: bestEssay,
-            createdAt: Date.now(),
-            sharedAt: Date.now(),
-            appreciations: { thumbs: 0, hearts: 0, comments: 0 },
-            thumbsBy: [],
-            heartsBy: [],
-            status: 'pending',
-          });
+        if (topicId === 'topik-8') {
+          const campaign = finalAnswers['t8-final-campaign'] || {};
+          if (campaign.campaignTitle && campaign.caption) {
+            saveDemoGalleryItem({
+              id: `${studentUid}_${topicId}`,
+              uid: studentUid,
+              studentUid,
+              guruId,
+              displayName: userProfile?.displayName || 'Petualang Cerdas',
+              studentName: userProfile?.displayName || 'Petualang Cerdas',
+              avatar: userProfile?.avatarEmoji || '',
+              topicId,
+              topicTitle: topic.title,
+              content: campaign.caption,
+              campaignTitle: campaign.campaignTitle,
+              workLink: campaign.workLink || '',
+              mediaType: 'text',
+              createdAt: Date.now(),
+              sharedAt: Date.now(),
+              appreciations: { thumbs: 0, hearts: 0, comments: 0 },
+              thumbsBy: [],
+              heartsBy: [],
+              status: 'pending',
+            });
+          }
+        } else {
+          const bestEssay = formattedTextAnswers[0]?.answer || '';
+          if (bestEssay.trim().length > 15) {
+            saveDemoGalleryItem({
+              id: `${studentUid}_${topicId}`,
+              uid: studentUid,
+              studentUid,
+              guruId,
+              displayName: userProfile?.displayName || 'Petualang Cerdas',
+              studentName: userProfile?.displayName || 'Petualang Cerdas',
+              avatar: userProfile?.avatarEmoji || '',
+              topicId,
+              topicTitle: topic.title,
+              content: bestEssay,
+              createdAt: Date.now(),
+              sharedAt: Date.now(),
+              appreciations: { thumbs: 0, hearts: 0, comments: 0 },
+              thumbsBy: [],
+              heartsBy: [],
+              status: 'pending',
+            });
+          }
         }
 
         logDemoActivity(
@@ -1106,23 +1201,49 @@ export default function TopicFlow() {
         });
 
         // Share best work automatically to Class Gallery
-        const bestEssay = formattedTextAnswers[0]?.answer || '';
-        if (bestEssay.trim().length > 15) {
-          await setDoc(doc(db!, 'classGallery', `${studentUid}_${topicId}`), {
-            uid: studentUid,
-            studentUid,
-            guruId,
-            displayName: userProfile?.displayName || 'Petualang Cerdas',
-            avatar: userProfile?.avatarEmoji || '',
-            topicId,
-            topicTitle: topic.title,
-            content: bestEssay,
-            createdAt: serverTimestamp(),
-            appreciations: { thumbs: 0, hearts: 0, comments: 0 },
-            thumbsBy: [],
-            heartsBy: [],
-            status: 'pending',
-          });
+        if (topicId === 'topik-8') {
+          const campaign = finalAnswers['t8-final-campaign'] || {};
+          if (campaign.campaignTitle && campaign.caption) {
+            await setDoc(doc(db!, 'classGallery', `${studentUid}_${topicId}`), {
+              uid: studentUid,
+              studentUid,
+              guruId,
+              displayName: userProfile?.displayName || 'Petualang Cerdas',
+              studentName: userProfile?.displayName || 'Petualang Cerdas',
+              avatar: userProfile?.avatarEmoji || '',
+              topicId,
+              topicTitle: topic.title,
+              content: campaign.caption,
+              campaignTitle: campaign.campaignTitle,
+              workLink: campaign.workLink || '',
+              mediaType: 'text',
+              createdAt: serverTimestamp(),
+              sharedAt: serverTimestamp(),
+              appreciations: { thumbs: 0, hearts: 0, comments: 0 },
+              thumbsBy: [],
+              heartsBy: [],
+              status: 'pending',
+            });
+          }
+        } else {
+          const bestEssay = formattedTextAnswers[0]?.answer || '';
+          if (bestEssay.trim().length > 15) {
+            await setDoc(doc(db!, 'classGallery', `${studentUid}_${topicId}`), {
+              uid: studentUid,
+              studentUid,
+              guruId,
+              displayName: userProfile?.displayName || 'Petualang Cerdas',
+              avatar: userProfile?.avatarEmoji || '',
+              topicId,
+              topicTitle: topic.title,
+              content: bestEssay,
+              createdAt: serverTimestamp(),
+              appreciations: { thumbs: 0, hearts: 0, comments: 0 },
+              thumbsBy: [],
+              heartsBy: [],
+              status: 'pending',
+            });
+          }
         }
       } else {
         const queuedAt = Date.now();
@@ -1501,10 +1622,18 @@ export default function TopicFlow() {
                           Aktivitas Sudah Dikirim ke Guru
                         </h4>
                         <p className="mt-1 text-xs font-medium leading-relaxed text-success-700">
-                          Jawaban halaman 2 sudah terkunci dan tidak bisa diubah lagi oleh murid.
+                          Jawaban halaman 2 terkunci. Jika ada bagian yang ingin kamu perbaiki atau lengkapi, kamu bisa membuka kuncinya.
                         </p>
                       </div>
                     </div>
+                    <button
+                      type="button"
+                      onClick={handleUnlockTopic1Page2}
+                      className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl border border-success-300 bg-white px-4 py-2.5 text-xs font-bold text-success-800 shadow-xs hover:bg-success-100/60 transition-all sm:w-auto"
+                    >
+                      <RotateCcw className="h-3.5 w-3.5" />
+                      Buka Kunci untuk Memperbaiki
+                    </button>
                   </div>
                 ) : (
                   <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
@@ -1869,6 +1998,7 @@ export default function TopicFlow() {
             exampleInput={step9.exampleInput}
             status={getStepStatus(step9Index, step9)}
             passage={step9.passage}
+            answers={answers}
           />
           {step10 && (
             <RefleksiStep

@@ -115,18 +115,6 @@ const DEFAULT_ACCOUNTS: StudentAccount[] = [
     status: 'active',
   },
   {
-    id: 'demo-acc-5-008',
-    username: 'anindita.zahra2',
-    password: '123456',
-    passwordHash: '123456',
-    displayName: 'Anindita Zahra',
-    classId: 'Kelas 5',
-    guruId: 'demo-guru-001',
-    studentUid: 'demo-siswa-5-008',
-    createdAt: Date.now(),
-    status: 'active',
-  },
-  {
     id: 'demo-acc-5-009',
     username: 'james',
     password: '123456',
@@ -305,8 +293,44 @@ const DEFAULT_ACCOUNTS: StudentAccount[] = [
     studentUid: 'demo-siswa-5-023',
     createdAt: Date.now(),
     status: 'active',
-  }
-,
+  },
+  {
+    id: 'demo-acc-5-024',
+    username: 'fatir',
+    password: '123456',
+    passwordHash: '123456',
+    displayName: 'Fatir Hanan Pradana',
+    classId: 'Kelas 5',
+    guruId: 'demo-guru-001',
+    studentUid: 'demo-siswa-5-024',
+    createdAt: Date.now(),
+    status: 'active',
+  },
+  {
+    id: 'demo-acc-5-025',
+    username: 'luqman',
+    password: '123456',
+    passwordHash: '123456',
+    displayName: 'Luqman',
+    classId: 'Kelas 5',
+    guruId: 'demo-guru-001',
+    studentUid: 'demo-siswa-5-025',
+    createdAt: Date.now(),
+    status: 'active',
+  },
+  {
+    id: 'demo-acc-5-026',
+    username: 'derlin',
+    password: '123456',
+    passwordHash: '123456',
+    displayName: 'Derlin Sihotang',
+    classId: 'Kelas 5',
+    guruId: 'demo-guru-001',
+    studentUid: 'demo-siswa-5-026',
+    createdAt: Date.now(),
+    status: 'active',
+  },
+
   {
     id: 'demo-acc-6-001',
     username: 'thafana',
@@ -567,17 +591,6 @@ const DEFAULT_USERS: UserProfile[] = [
     lastLogin: Date.now(),
   },
   {
-    uid: 'demo-siswa-5-008',
-    displayName: 'Anindita Zahra',
-    username: 'anindita.zahra2',
-    role: 'siswa',
-    guruId: 'demo-guru-001',
-    classId: 'Kelas 5',
-    avatarEmoji: 'AZ',
-    createdAt: Date.now(),
-    lastLogin: Date.now(),
-  },
-  {
     uid: 'demo-siswa-5-009',
     displayName: 'James Alexsander',
     username: 'james',
@@ -739,6 +752,39 @@ const DEFAULT_USERS: UserProfile[] = [
     guruId: 'demo-guru-001',
     classId: 'Kelas 5',
     avatarEmoji: 'DI',
+    createdAt: Date.now(),
+    lastLogin: Date.now(),
+  },
+  {
+    uid: 'demo-siswa-5-024',
+    displayName: 'Fatir Hanan Pradana',
+    username: 'fatir',
+    role: 'siswa',
+    guruId: 'demo-guru-001',
+    classId: 'Kelas 5',
+    avatarEmoji: 'FH',
+    createdAt: Date.now(),
+    lastLogin: Date.now(),
+  },
+  {
+    uid: 'demo-siswa-5-025',
+    displayName: 'Luqman',
+    username: 'luqman',
+    role: 'siswa',
+    guruId: 'demo-guru-001',
+    classId: 'Kelas 5',
+    avatarEmoji: 'LQ',
+    createdAt: Date.now(),
+    lastLogin: Date.now(),
+  },
+  {
+    uid: 'demo-siswa-5-026',
+    displayName: 'Derlin Sihotang',
+    username: 'derlin',
+    role: 'siswa',
+    guruId: 'demo-guru-001',
+    classId: 'Kelas 5',
+    avatarEmoji: 'DS',
     createdAt: Date.now(),
     lastLogin: Date.now(),
   },
@@ -927,9 +973,9 @@ function writeKey<T>(key: string, data: T): void {
 }
 
 /* ── Accounts (Students) ────────────────────────────────────────────────── */
-export function getDemoAccounts(guruId: string): StudentAccount[] {
+export function getDemoAccounts(guruId?: string): StudentAccount[] {
   const accounts = readKey<StudentAccount[]>('sibercerdas_demo_accounts', DEFAULT_ACCOUNTS);
-  return accounts.filter((a) => a.guruId === guruId);
+  return guruId ? accounts.filter((a) => a.guruId === guruId) : accounts;
 }
 
 export function saveDemoAccount(account: StudentAccount): void {
@@ -1213,11 +1259,18 @@ if (typeof window !== 'undefined') {
     // 2. Merge Accounts
     const storedAccounts = localStorage.getItem('sibercerdas_demo_accounts');
     if (storedAccounts) {
-      const parsed = JSON.parse(storedAccounts) as StudentAccount[];
-      const missing = DEFAULT_ACCOUNTS.filter((da: StudentAccount) => !parsed.some((pa: StudentAccount) => pa.id === da.id || pa.username === da.username));
-      if (missing.length > 0) {
-        localStorage.setItem('sibercerdas_demo_accounts', JSON.stringify([...parsed, ...missing]));
-      }
+      let parsed = JSON.parse(storedAccounts) as StudentAccount[];
+      // Remove duplicate anindita.zahra2 if present
+      parsed = parsed.filter((pa) => pa.username !== 'anindita.zahra2' && pa.id !== 'demo-acc-5-008');
+      // Update any student display names to match DEFAULT_ACCOUNTS
+      parsed.forEach((pa) => {
+        const matchingDef = DEFAULT_ACCOUNTS.find((da) => da.username.toLowerCase() === pa.username.toLowerCase());
+        if (matchingDef && matchingDef.displayName) {
+          pa.displayName = matchingDef.displayName;
+        }
+      });
+      const missing = DEFAULT_ACCOUNTS.filter((da: StudentAccount) => !parsed.some((pa: StudentAccount) => pa.username.toLowerCase() === da.username.toLowerCase()));
+      localStorage.setItem('sibercerdas_demo_accounts', JSON.stringify([...parsed, ...missing]));
     } else {
       localStorage.setItem('sibercerdas_demo_accounts', JSON.stringify(DEFAULT_ACCOUNTS));
     }
@@ -1225,19 +1278,24 @@ if (typeof window !== 'undefined') {
     // 3. Merge Users
     const storedUsers = localStorage.getItem('sibercerdas_demo_users');
     if (storedUsers) {
-      const parsed = JSON.parse(storedUsers) as UserProfile[];
-      const missing = DEFAULT_USERS.filter((du: UserProfile) => !parsed.some((pu: UserProfile) => pu.uid === du.uid || (du.role === 'guru' && pu.email === du.email)));
-      // Also update mapendas25's email if it was previously set to demo domain
+      let parsed = JSON.parse(storedUsers) as UserProfile[];
+      // Remove duplicate anindita.zahra2 if present
+      parsed = parsed.filter((pu) => pu.username !== 'anindita.zahra2' && pu.uid !== 'demo-siswa-5-008');
+      // Update any student display names to match DEFAULT_USERS
       parsed.forEach((pu: UserProfile) => {
         if (pu.displayName === 'mapendas25' && pu.email !== 'mapendas25@unja.com') {
           pu.email = 'mapendas25@unja.com';
         }
+        const puUser = pu.username;
+        if (puUser) {
+          const matchingDef = DEFAULT_USERS.find((du) => du.username && du.username.toLowerCase() === puUser.toLowerCase());
+          if (matchingDef && matchingDef.displayName) {
+            pu.displayName = matchingDef.displayName;
+          }
+        }
       });
-      if (missing.length > 0) {
-        localStorage.setItem('sibercerdas_demo_users', JSON.stringify([...parsed, ...missing]));
-      } else {
-        localStorage.setItem('sibercerdas_demo_users', JSON.stringify(parsed));
-      }
+      const missing = DEFAULT_USERS.filter((du: UserProfile) => !parsed.some((pu: UserProfile) => (pu.role === 'siswa' && pu.username && du.username && pu.username.toLowerCase() === du.username.toLowerCase()) || (du.role === 'guru' && pu.email === du.email)));
+      localStorage.setItem('sibercerdas_demo_users', JSON.stringify([...parsed, ...missing]));
     } else {
       localStorage.setItem('sibercerdas_demo_users', JSON.stringify(DEFAULT_USERS));
     }
@@ -1245,4 +1303,6 @@ if (typeof window !== 'undefined') {
     console.error('Error self-updating demo store:', e);
   }
 }
+
+export { DEFAULT_ACCOUNTS, DEFAULT_USERS, DEFAULT_CLASSROOMS };
 

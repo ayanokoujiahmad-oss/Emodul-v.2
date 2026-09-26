@@ -33,12 +33,30 @@ function getProvisioningAuth() {
 export async function createStudentCredential(username: string, password: string): Promise<string> {
   const provisioningAuth = getProvisioningAuth();
   try {
-    const credential = await createUserWithEmailAndPassword(
-      provisioningAuth,
-      studentEmailFromUsername(username),
-      password,
-    );
-    return credential.user.uid;
+    try {
+      const credential = await createUserWithEmailAndPassword(
+        provisioningAuth,
+        studentEmailFromUsername(username),
+        password,
+      );
+      return credential.user.uid;
+    } catch (createErr: unknown) {
+      const isAlreadyInUse =
+        createErr &&
+        typeof createErr === 'object' &&
+        'code' in createErr &&
+        (createErr as { code: string }).code === 'auth/email-already-in-use';
+      if (isAlreadyInUse) {
+        // Credential already exists in Firebase Auth. Sign in to obtain UID and ensure password matches.
+        const credential = await signInWithEmailAndPassword(
+          provisioningAuth,
+          studentEmailFromUsername(username),
+          password,
+        );
+        return credential.user.uid;
+      }
+      throw createErr;
+    }
   } finally {
     await signOut(provisioningAuth).catch(() => undefined);
   }

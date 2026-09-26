@@ -1588,7 +1588,7 @@ export default function RubricGrading() {
  <AlertCircle size={14} />
  Siswa belum mengirimkan draf jawaban untuk topik ini
  </div>
- ): selectedTopicId === 'topik-8' && activeStep.index === 8? (
+ ): selectedTopicId === 'topik-8' && (activeStep.index === 808 || activeStep.index === 8 || activeStep.title?.includes('Kampanye')) ? (
   // Render Aktivitas Akhir & Refleksi (Topic 8) Preview
   <div className="space-y-4">
     {(() => {
@@ -1926,7 +1926,9 @@ export default function RubricGrading() {
  <div key={idx} className="bg-white border border-gray-100 rounded-xl p-4 space-y-1.5 shadow-2xs">
  <p className="text-xs text-primary-500 font-bold">Soal: {item.questionText}</p>
  <p className="text-sm text-surface-800 font-medium whitespace-pre-wrap leading-relaxed">
- {item.answer}
+ {typeof item.answer === 'object' && item.answer !== null
+   ? JSON.stringify(item.answer, null, 2)
+   : String(item.answer ?? '')}
  </p>
  </div>
  ))}

@@ -175,9 +175,9 @@ service cloud.firestore {
 
       // A new teacher creates their own profile immediately after Firebase Auth
       // registration. A teacher creates student profiles while provisioning a
-      // student credential.
+      // student credential, or an authenticated student initializes their own profile.
       allow create: if signedIn() && (
-        (userId == request.auth.uid && request.resource.data.role == 'guru') ||
+        (userId == request.auth.uid && request.resource.data.role in ['guru', 'siswa'] && request.resource.data.uid == request.auth.uid) ||
         (isTeacher()
           && request.resource.data.role == 'siswa'
           && request.resource.data.guruId == request.auth.uid)
@@ -207,7 +207,8 @@ service cloud.firestore {
     // this collection at sign-in.
     match /accounts/{accountId} {
       allow read: if resource == null || teacherOwns(resource.data);
-      allow create: if isTeacher() && request.resource.data.guruId == request.auth.uid;
+      allow create: if (isTeacher() && request.resource.data.guruId == request.auth.uid)
+        || (signedIn() && request.auth.uid == accountId && request.resource.data.studentUid == request.auth.uid);
       allow update: if isTeacher()
         && resource.data.guruId == request.auth.uid
         && request.resource.data.guruId == request.auth.uid;
@@ -282,14 +283,18 @@ service cloud.firestore {
 
       allow create: if studentCreatesOwnRecord(request.resource.data);
 
-      // Students may only react to approved work in their own class. Teachers
-      // retain moderation control, including pending and rejected work.
+      // Students may react to approved work, or update their own work if pending.
+      // Teachers retain full moderation control.
       allow update: if teacherOwns(resource.data) || (
         belongsToMyClass(resource.data)
         && resource.data.status == 'approved'
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
           'thumbsBy', 'heartsBy', 'appreciations'
         ])
+      ) || (
+        studentOwns(resource.data)
+        && keepsStudentRecordIdentity()
+        && request.resource.data.status == 'pending'
       );
       allow delete: if teacherOwns(resource.data);
 

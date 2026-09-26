@@ -42,7 +42,7 @@ export default function CaesarCipherSim({ onComplete }: CaesarCipherSimProps) {
   const handleNextToChallenge = () => setStep(3);
 
   const checkDecryption = () => {
-    const cleanAnswer = userDecryptedText.trim().toUpperCase();
+    const cleanAnswer = userDecryptedText.trim().toUpperCase().replace(/\s+/g, '-');
     if (cleanAnswer === 'HATI-HATI') {
       setIsChallengeSuccess(true);
       setErrorMsg('');
@@ -227,7 +227,7 @@ export default function CaesarCipherSim({ onComplete }: CaesarCipherSimProps) {
                     <input
                       type="text"
                       value={userDecryptedText}
-                      onChange={(e) => setUserDecryptedText(e.target.value.toUpperCase().replace(/[^A-Z-]/g, ''))}
+                      onChange={(e) => setUserDecryptedText(e.target.value.toUpperCase().replace(/[^A-Z\s-]/g, ''))}
                       className="w-full bg-slate-800 border border-white/20 rounded-xl px-3 py-2.5 text-sm text-center font-bold font-mono focus:outline-none focus:border-indigo-500 uppercase"
                       placeholder="HATI-HATI"
                     />

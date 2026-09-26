@@ -17,7 +17,7 @@ import {
 import canvasConfetti from 'canvas-confetti';
 import { StepWrapper } from './StepComponents';
 import { db } from '../../lib/firebase';
-import { doc, setDoc, serverTimestamp } from 'firebase/firestore';
+import { doc, setDoc, serverTimestamp, collection, addDoc } from 'firebase/firestore';
 import { saveDemoGalleryItem, logDemoActivity } from '../../lib/demoStore';
 
 interface RancangBaris {
@@ -982,14 +982,6 @@ export function Topik8AktivitasAkhir({
       setErrorMsg('Tautan/Link karya tidak boleh kosong!');
       return;
     }
-    if (!kesan.trim()) {
-      setErrorMsg('Kesan belajar tidak boleh kosong!');
-      return;
-    }
-    if (!saran.trim()) {
-      setErrorMsg('Saran belajar tidak boleh kosong!');
-      return;
-    }
 
     // URL validation
     if (!/^https?:\/\/[^\s$.?#].[^\s]*$/i.test(workLink.trim())) {
@@ -1036,7 +1028,7 @@ export function Topik8AktivitasAkhir({
         logDemoActivity(
           userProfile?.guruId || 'demo-guru-001',
           userProfile?.displayName || 'Siswa',
-          `Membagikan Kampanye: "${campaignTitle}" ke Galeri Kelas`,
+          `Membagikan Kampanye: "${campaignTitle.trim()}" ke Galeri Kelas`,
           'Berkarya Aman di Dunia Digital',
           studentUid
         );
@@ -1047,6 +1039,21 @@ export function Topik8AktivitasAkhir({
           status: 'pending', // pending approval in firebase
           ...payload,
         });
+
+        if (userProfile?.guruId) {
+          try {
+            await addDoc(collection(db, 'activityLog'), {
+              guruId: userProfile.guruId,
+              studentUid,
+              studentName: userProfile?.displayName || 'Siswa',
+              action: `Membagikan Kampanye: "${campaignTitle.trim()}" ke Galeri Kelas`,
+              topicTitle: 'Berkarya Aman di Dunia Digital',
+              timestamp: serverTimestamp(),
+            });
+          } catch (logErr) {
+            console.warn('Gagal mencatat log aktivitas galeri:', logErr);
+          }
+        }
       }
 
       setIsShared(true);

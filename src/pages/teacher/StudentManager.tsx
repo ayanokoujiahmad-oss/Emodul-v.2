@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import {
   UserPlus,
@@ -312,6 +312,7 @@ export default function StudentManager() {
   const [refreshTrigger, setRefreshTrigger] = useState(0);
 
   const triggerRefresh = () => setRefreshTrigger((prev) => prev + 1);
+  const syncedRef = useRef(false);
 
   const createFirebaseStudent = useCallback(async (student: {
     username: string;
@@ -439,6 +440,60 @@ export default function StudentManager() {
         data.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
         setAccounts(data);
         setLoading(false);
+
+        // Auto-cleanup duplicate and auto-sync missing Kelas 5 students in Firestore
+        if (!syncedRef.current && db && guruId) {
+          syncedRef.current = true;
+          const dupAcc = data.find((a) => a.username === 'anindita.zahra2');
+          if (dupAcc) {
+            deleteDoc(doc(db, 'accounts', dupAcc.id)).catch(() => undefined);
+            if (dupAcc.studentUid) {
+              deleteDoc(doc(db, 'users', dupAcc.studentUid)).catch(() => undefined);
+            }
+          }
+
+          const hasKelas5 = data.some((a) => a.classId === 'Kelas 5');
+          if (hasKelas5) {
+            (async () => {
+              const missingStudents = [];
+              if (!data.some((a) => a.username === 'fatir')) {
+                missingStudents.push({
+                  username: 'fatir',
+                  password: '123456',
+                  displayName: 'Fatir Hanan Pradana',
+                  classId: 'Kelas 5',
+                  createdAt: Date.now(),
+                });
+              }
+              if (!data.some((a) => a.username === 'luqman')) {
+                missingStudents.push({
+                  username: 'luqman',
+                  password: '123456',
+                  displayName: 'Luqman',
+                  classId: 'Kelas 5',
+                  createdAt: Date.now() + 1,
+                });
+              }
+              if (!data.some((a) => a.username === 'derlin')) {
+                missingStudents.push({
+                  username: 'derlin',
+                  password: '123456',
+                  displayName: 'Derlin Sihotang',
+                  classId: 'Kelas 5',
+                  createdAt: Date.now() + 2,
+                });
+              }
+
+              for (const student of missingStudents) {
+                try {
+                  await createFirebaseStudent(student);
+                } catch (err) {
+                  safeLog(`auto-sync-${student.username}`, err);
+                }
+              }
+            })();
+          }
+        }
       },
       (err) => {
         safeLog('accounts-snapshot', err);
@@ -446,7 +501,7 @@ export default function StudentManager() {
       },
     );
     return unsub;
-  }, [guruId, refreshTrigger]);
+  }, [createFirebaseStudent, guruId, refreshTrigger]);
 
   /* Filter */
   const filtered = useMemo(() => {

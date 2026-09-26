@@ -27,6 +27,7 @@ export interface StudentAccount {
   status?: string;
   displayName?: string;
   classId?: string;
+  avatarEmoji?: string;
 }
 
 export interface Classroom {
@@ -142,6 +143,8 @@ export interface StudentTopicResponse {
 
   // Added for teacher grading compatibility
   uid?: string; // student uid
+  guruId?: string;
+  page2ActivitySubmitted?: boolean;
   mcAnswers?: { correct: boolean; answer: string }[];
   textAnswers?: { answer: string }[];
   simulationScore?: number;

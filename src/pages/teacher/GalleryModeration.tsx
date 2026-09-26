@@ -13,7 +13,6 @@ import {
  onSnapshot,
  query,
  where,
- orderBy,
  doc,
  updateDoc,
 } from 'firebase/firestore';
@@ -57,12 +56,20 @@ export default function GalleryModeration() {
  const q = query(
  collection(db, 'classGallery'),
  where('guruId', '==', guruId),
- orderBy('createdAt', 'desc'),
  );
  const unsub = onSnapshot(
  q,
  (snap) => {
- const data = snap.docs.map((d) => ({ id: d.id,...d.data() })) as GalleryItem[];
+ const data = snap.docs.map((d) => ({ id: d.id, ...d.data() })) as GalleryItem[];
+ data.sort((a: any, b: any) => {
+ const timeA = a.createdAt?.toMillis
+ ? a.createdAt.toMillis()
+ : (typeof a.createdAt === 'number' ? a.createdAt : new Date(a.createdAt || 0).getTime() || 0);
+ const timeB = b.createdAt?.toMillis
+ ? b.createdAt.toMillis()
+ : (typeof b.createdAt === 'number' ? b.createdAt : new Date(b.createdAt || 0).getTime() || 0);
+ return timeB - timeA;
+ });
  setItems(data);
  setLoading(false);
  },

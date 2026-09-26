@@ -719,15 +719,27 @@ export function Activity1Table({ answers, onSave, readOnly }: {
   readOnly?: boolean;
 }) {
   const [values, setValues] = useState<Record<string, string>>(answers || {});
+  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     setValues(answers || {});
   }, [answers]);
 
+  useEffect(() => {
+    return () => {
+      if (timerRef.current) clearTimeout(timerRef.current);
+    };
+  }, []);
+
   const handleChange = (key: string, val: string) => {
+    if (readOnly) return;
     const updated = { ...values, [key]: val };
     setValues(updated);
-    if (onSave) onSave(updated);
+
+    if (timerRef.current) clearTimeout(timerRef.current);
+    timerRef.current = setTimeout(() => {
+      if (onSave) onSave(updated);
+    }, 600);
   };
 
   const rows = [1, 2, 3];
@@ -6670,21 +6682,64 @@ export function AyoMengamatiStep({
   questionIds = [],
   status = 'belum',
 }: AyoMengamatiStepProps) {
+  const [localValues, setLocalValues] = useState<Record<number, string>>({});
   const [savingStatus, setSavingStatus] = useState<Record<number, 'idle' | 'saving' | 'saved'>>({});
+  const timers = useRef<Record<number, ReturnType<typeof setTimeout>>>({});
   const isDisabled = status === 'dikirim' || status === 'dinilai';
+
+  // Synchronize initial answers from parent prop
+  useEffect(() => {
+    const initial: Record<number, string> = {};
+    caseStudy.questions.forEach((_, qi) => {
+      const qId = questionIds[qi] || `q-${qi}`;
+      if (answers[qId] !== undefined) {
+        initial[qi] = String(answers[qId]);
+      }
+    });
+    setLocalValues((prev) => {
+      const next = { ...initial };
+      Object.keys(prev).forEach((k) => {
+        const numK = Number(k);
+        if (prev[numK] !== undefined && prev[numK] !== '') {
+          next[numK] = prev[numK];
+        }
+      });
+      return next;
+    });
+  }, [answers, caseStudy.questions, questionIds]);
+
+  useEffect(() => {
+    return () => {
+      Object.values(timers.current).forEach((t) => clearTimeout(t));
+    };
+  }, []);
 
   const handleTextChange = (idx: number, text: string) => {
     if (isDisabled) return;
-    onSaveResponse(idx, text);
+    setLocalValues((prev) => ({ ...prev, [idx]: text }));
     setSavingStatus((prev) => ({ ...prev, [idx]: 'saving' }));
+
+    if (timers.current[idx]) clearTimeout(timers.current[idx]);
+    timers.current[idx] = setTimeout(() => {
+      onSaveResponse(idx, text);
+      setSavingStatus((prev) => ({ ...prev, [idx]: 'saved' }));
+      setTimeout(() => {
+        setSavingStatus((prev) => ({ ...prev, [idx]: 'idle' }));
+      }, 1500);
+    }, 700);
   };
 
   const handleBlur = (idx: number) => {
     if (isDisabled) return;
-    setSavingStatus((prev) => ({ ...prev, [idx]: 'saved' }));
-    setTimeout(() => {
-      setSavingStatus((prev) => ({ ...prev, [idx]: 'idle' }));
-    }, 2000);
+    const currentVal = localValues[idx] ?? answers[questionIds[idx] || `q-${idx}`] ?? '';
+    if (timers.current[idx]) {
+      clearTimeout(timers.current[idx]);
+      onSaveResponse(idx, currentVal);
+      setSavingStatus((prev) => ({ ...prev, [idx]: 'saved' }));
+      setTimeout(() => {
+        setSavingStatus((prev) => ({ ...prev, [idx]: 'idle' }));
+      }, 1500);
+    }
   };
 
   return (
@@ -6709,7 +6764,7 @@ export function AyoMengamatiStep({
       <div className="space-y-6">
         {caseStudy.questions.map((qText, qi) => {
           const qId = questionIds[qi] || `q-${qi}`;
-          const val = answers[qId] || '';
+          const currentText = localValues[qi] ?? answers[qId] ?? '';
           const saveState = savingStatus[qi] || 'idle';
           return (
             <div key={qId} className="rounded-2xl border border-primary-105 bg-white p-5 shadow-sm space-y-3 text-left">
@@ -6718,7 +6773,7 @@ export function AyoMengamatiStep({
               </p>
               <div className="relative">
                 <textarea
-                  value={val}
+                  value={currentText}
                   disabled={isDisabled}
                   onChange={(e) => handleTextChange(qi, e.target.value)}
                   onBlur={() => handleBlur(qi)}
@@ -6809,6 +6864,7 @@ interface UjiPemahamanStepProps {
   exampleInput?: string;
   status: 'belum' | 'draf' | 'dikirim' | 'dinilai';
   passage?: string;
+  answers?: Record<string, any>;
 }
 
 export function UjiPemahamanStep({
@@ -6820,13 +6876,18 @@ export function UjiPemahamanStep({
   exampleInput = 'Contoh: Pilih jawaban pilihan ganda yang paling tepat dan tulis jawaban essay menggunakan bahasamu sendiri, ya!',
   status = 'belum',
   passage,
+  answers = {},
 }: UjiPemahamanStepProps) {
   // Local state for MC answers
   const [mcAnswers, setMcAnswers] = useState<Record<string, number>>(() => {
     const initial: Record<string, number> = {};
     mcQuestions.forEach((q) => {
       const saved = localStorage.getItem(`siber-uji-mc-${q.id}`);
-      if (saved !== null) initial[q.id] = parseInt(saved);
+      if (saved !== null) {
+        initial[q.id] = parseInt(saved);
+      } else if (answers[q.id] !== undefined) {
+        initial[q.id] = Number(answers[q.id]);
+      }
     });
     return initial;
   });
@@ -6836,10 +6897,42 @@ export function UjiPemahamanStep({
     const initial: Record<string, string> = {};
     essayQuestions.forEach((q) => {
       const saved = localStorage.getItem(`siber-uji-essay-${q.id}`);
-      if (saved !== null) initial[q.id] = saved;
+      if (saved !== null) {
+        initial[q.id] = saved;
+      } else if (answers[q.id] !== undefined) {
+        initial[q.id] = String(answers[q.id]);
+      }
     });
     return initial;
   });
+
+  // Keep in sync with answers prop if draft answers loaded later from DB
+  useEffect(() => {
+    if (answers && Object.keys(answers).length > 0) {
+      setMcAnswers((prev) => {
+        let changed = false;
+        const next = { ...prev };
+        mcQuestions.forEach((q) => {
+          if (next[q.id] === undefined && answers[q.id] !== undefined) {
+            next[q.id] = Number(answers[q.id]);
+            changed = true;
+          }
+        });
+        return changed ? next : prev;
+      });
+      setEssayAnswers((prev) => {
+        let changed = false;
+        const next = { ...prev };
+        essayQuestions.forEach((q) => {
+          if (!next[q.id] && answers[q.id] !== undefined) {
+            next[q.id] = String(answers[q.id]);
+            changed = true;
+          }
+        });
+        return changed ? next : prev;
+      });
+    }
+  }, [answers, mcQuestions, essayQuestions]);
 
   const [submitting, setSubmitting] = useState(false);
 
@@ -7567,7 +7660,7 @@ export function Aktivitas3TtsGamified({
         </h3>
       </div>
       <p className="text-xs text-gray-500 leading-relaxed font-medium">
-        Jawab petunjuk di kolom kanan dengan mengetik. Gunakan tombol Clue untuk memunculkan huruf bantuan di papan TTS!
+        Jawab petunjuk di kolom kanan dengan mengetik, atau klik kotak pada papan TTS untuk langsung menuju isian petunjuk yang sesuai!
       </p>
 
       <div className="flex flex-col lg:flex-row gap-5">
@@ -7613,10 +7706,31 @@ export function Aktivitas3TtsGamified({
                     }
                   }
 
+                  const handleCellClick = () => {
+                    if (!used) return;
+                    const word = crosswordWords.find((w) => {
+                      for (let i = 0; i < w.text.length; i++) {
+                        const wr = w.dir === 'Down' ? w.r + i : w.r;
+                        const wc = w.dir === 'Across' ? w.c + i : w.c;
+                        if (wr === r && wc === c) return true;
+                      }
+                      return false;
+                    });
+                    if (word) {
+                      const el = document.getElementById(`tts-input-${word.number}`);
+                      if (el) {
+                        el.focus();
+                        el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                      }
+                    }
+                  };
+
                   return (
                     <div
                       key={c}
-                      className={`relative w-6 h-6 sm:w-8 sm:h-8 rounded flex items-center justify-center text-xs font-black border transition-all select-none ${cellClass}`}
+                      onClick={handleCellClick}
+                      className={`relative w-6 h-6 sm:w-8 sm:h-8 rounded flex items-center justify-center text-xs font-black border transition-all select-none ${cellClass} ${used ? 'cursor-pointer hover:ring-2 hover:ring-indigo-300' : ''}`}
+                      title={used ? 'Klik untuk menuju ke input petunjuk kata ini' : undefined}
                     >
                       {label && (
                         <span className="absolute top-0.5 left-0.5 text-xs font-black text-indigo-500 leading-none">
@@ -7667,6 +7781,7 @@ export function Aktivitas3TtsGamified({
                     </p>
                     <div className="flex gap-2 items-center">
                       <input
+                        id={`tts-input-${word.number}`}
                         type="text"
                         disabled={readOnly || isTtsChecked}
                         value={val}
@@ -8244,15 +8359,32 @@ export function KartuPenggunaDigitalCerdas({
                 </p>
               </div>
 
-              {/* Tombol untuk melihat ulang sertifikat */}
-              <button
-                type="button"
-                onClick={() => setShowCertificate(true)}
-                className="w-full py-3 rounded-2xl text-sm font-black transition-all flex items-center justify-center gap-2 border-2 bg-white border-indigo-300 text-indigo-600 hover:bg-indigo-50 hover:border-indigo-400 shadow-md hover:shadow-lg active:scale-[0.99]"
-              >
-                <Award className="h-4 w-4" />
-                🔍 Lihat Sertifikat
-              </button>
+              {/* Tombol untuk melihat sertifikat dan mengubah komitmen */}
+              <div className="flex flex-col sm:flex-row gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => setShowCertificate(true)}
+                  className="flex-1 py-3 rounded-2xl text-xs font-black transition-all flex items-center justify-center gap-2 border-2 bg-white border-indigo-300 text-indigo-600 hover:bg-indigo-50 hover:border-indigo-400 shadow-sm hover:shadow-md"
+                >
+                  <Award className="h-4 w-4" />
+                  🔍 Lihat Sertifikat
+                </button>
+                {!readOnly && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const c = window.confirm('Buka kembali komitmen untuk mengubah nama atau tanda tangan?');
+                      if (c) {
+                        onSave({ ...answers, isSaved: false });
+                      }
+                    }}
+                    className="py-3 px-4 rounded-2xl text-xs font-bold transition-all flex items-center justify-center gap-1.5 border border-slate-250 bg-white text-slate-700 hover:bg-slate-50 hover:border-indigo-300"
+                  >
+                    <PenLine className="h-3.5 w-3.5" />
+                    Ubah Nama / Komitmen
+                  </button>
+                )}
+              </div>
             </motion.div>
           ) : !readOnly ? (
             <button
