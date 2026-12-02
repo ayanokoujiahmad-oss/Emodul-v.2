@@ -35,6 +35,7 @@ import {
   deleteDoc,
 } from 'firebase/firestore';
 import { db, auth } from '../../lib/firebase';
+import { useAuth } from '../../hooks/useAuth';
 import Sidebar, { type TeacherTab } from '../../components/Sidebar';
 import StudentManager from './StudentManager';
 import ModuleControl from './ModuleControl';
@@ -127,7 +128,8 @@ const AnalyticsView: React.FC<AnalyticsViewProps> = ({ onTabChange }) => {
   const [recentActivity, setRecentActivity] = useState<ActivityLog[]>([]);
   const [loading, setLoading] = useState(true);
 
-  const guruId = auth?.currentUser?.uid || 'demo-guru-001';
+  const { user, userProfile } = useAuth();
+  const guruId = user?.uid || auth?.currentUser?.uid || 'demo-guru-001';
   const [clearingLogs, setClearingLogs] = useState(false);
 
   const handleClearLogs = async () => {
@@ -279,7 +281,7 @@ const AnalyticsView: React.FC<AnalyticsViewProps> = ({ onTabChange }) => {
             Pusat Kendali SiberCerdas
           </span>
           <h2 className="text-xl md:text-2xl font-display font-bold">
-            Selamat Datang Kembali, {auth?.currentUser?.displayName || 'Guru'}!
+            Selamat Datang Kembali, {userProfile?.displayName || auth?.currentUser?.displayName || 'Guru'}!
           </h2>
           <p className="text-white/80 text-xs md:text-sm max-w-xl leading-relaxed">
             Pantau perkembangan literasi digital kelas Anda secara real-time. Rata-rata kemajuan N-Gain belajar murid saat ini bernilai <strong className="text-white font-black">{avgNGain}</strong> ({avgNGain >= 0.7 ? 'Tinggi' : avgNGain >= 0.3 ? 'Sedang' : 'Perlu Peningkatan'}).
@@ -488,7 +490,8 @@ const TeacherDashboard: React.FC = () => {
   const [globalRefreshTick, setGlobalRefreshTick] = useState(0);
   const [isGlobalRefreshing, setIsGlobalRefreshing] = useState(false);
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
-  const teacherName = auth?.currentUser?.displayName ?? 'Guru';
+  const { userProfile } = useAuth();
+  const teacherName = userProfile?.displayName || auth?.currentUser?.displayName || 'Guru';
 
   const handleGlobalRefresh = useCallback(() => {
     setIsGlobalRefreshing(true);

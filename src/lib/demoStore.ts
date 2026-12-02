@@ -15,6 +15,7 @@ import type {
   UserProfile,
   Classroom,
 } from '../types';
+import { STUDENTS_CONFIG, getTopic1Answers } from '../data/studentPersonas';
 
 // Prepopulated demo data
 const DEFAULT_ACCOUNTS: StudentAccount[] = [
@@ -1032,7 +1033,35 @@ export function saveDemoProgress(progress: StudentProgress): void {
 /* ── Student Responses / Drafts ─────────────────────────────────────────── */
 export function getDemoResponse(studentUid: string, topicId: string): StudentTopicResponse | null {
   const list = readKey<StudentTopicResponse[]>(`sibercerdas_demo_responses_${studentUid}`, []);
-  return list.find((r) => r.topicId === topicId) || null;
+  const found = list.find((r) => r.topicId === topicId);
+  if (found) return found;
+
+  // Fallback demo response generation using unique persona
+  if (studentUid.startsWith('demo-siswa-5-') && topicId === 'topik-1') {
+    const accounts = getDemoAccounts();
+    const acc = accounts.find((a) => a.studentUid === studentUid);
+    const sConf = acc ? STUDENTS_CONFIG.find((sc) => sc.username.toLowerCase() === acc.username.toLowerCase()) : null;
+    if (sConf && !sConf.skipAll) {
+      return {
+        studentUid,
+        uid: studentUid,
+        guruId: acc?.guruId || 'demo-guru-001',
+        moduleId: 'aku-cerdas-digital',
+        topicId: 'topik-1',
+        step: 10,
+        isDraft: false,
+        quizScore: 90,
+        quizCorrect: 9,
+        quizTotal: 10,
+        simulationScore: 100,
+        answers: getTopic1Answers(sConf),
+        mcAnswers: [],
+        lastSaved: Date.now(),
+      };
+    }
+  }
+
+  return null;
 }
 
 export function getAllDemoResponses(guruId: string): StudentTopicResponse[] {
@@ -1043,7 +1072,30 @@ export function getAllDemoResponses(guruId: string): StudentTopicResponse[] {
   
   const all: StudentTopicResponse[] = [];
   studentUids.forEach((uid) => {
-    const list = readKey<StudentTopicResponse[]>(`sibercerdas_demo_responses_${uid}`, []);
+    let list = readKey<StudentTopicResponse[]>(`sibercerdas_demo_responses_${uid}`, []);
+    if (list.length === 0 && uid.startsWith('demo-siswa-5-')) {
+      const acc = accounts.find((a) => a.studentUid === uid);
+      const sConf = acc ? STUDENTS_CONFIG.find((sc) => sc.username.toLowerCase() === acc.username.toLowerCase()) : null;
+      if (sConf && !sConf.skipAll) {
+        const defaultResp: StudentTopicResponse = {
+          studentUid: uid,
+          uid,
+          guruId,
+          moduleId: 'aku-cerdas-digital',
+          topicId: 'topik-1',
+          step: 10,
+          isDraft: false,
+          quizScore: 90,
+          quizCorrect: 9,
+          quizTotal: 10,
+          simulationScore: 100,
+          answers: getTopic1Answers(sConf),
+          mcAnswers: [],
+          lastSaved: Date.now(),
+        };
+        list = [defaultResp];
+      }
+    }
     all.push(...list);
   });
   return all;

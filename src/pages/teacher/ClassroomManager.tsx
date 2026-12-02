@@ -21,6 +21,7 @@ import {
   serverTimestamp,
 } from 'firebase/firestore';
 import { db, auth } from '../../lib/firebase';
+import { useAuth } from '../../hooks/useAuth';
 import type { Classroom, StudentAccount } from '../../types';
 import {
   getDemoClassrooms,
@@ -35,7 +36,8 @@ function safeLog(label: string, err: unknown) {
 }
 
 export default function ClassroomManager() {
-  const [guruId] = useState(() => auth?.currentUser?.uid || 'demo-guru-001');
+  const { user } = useAuth();
+  const guruId = user?.uid || auth?.currentUser?.uid || 'demo-guru-001';
 
   const [classrooms, setClassrooms] = useState<Classroom[]>([]);
   const [students, setStudents] = useState<StudentAccount[]>([]);
@@ -191,7 +193,7 @@ export default function ClassroomManager() {
               type="text"
               value={newClassName}
               onChange={(e) => setNewClassName(e.target.value)}
-              placeholder="Contoh: Kelas 6A atau Kelas Eksperimen"
+              placeholder="Contoh: Kelas 5A atau Kelas Eksperimen"
               className="w-full px-4 py-2.5 rounded-xl border border-gray-200 focus:border-primary-400 focus:ring-2 focus:ring-primary-100 outline-none text-sm transition-all"
             />
           </div>

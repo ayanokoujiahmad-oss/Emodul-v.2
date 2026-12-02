@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import { doc, onSnapshot, setDoc } from 'firebase/firestore';
 import { db, auth } from '../../lib/firebase';
+import { useAuth } from '../../hooks/useAuth';
 import { type TeacherSettings } from '../../types';
 import { useModules } from '../../contexts/ModuleContext';
 
@@ -23,9 +24,8 @@ function safeLog(label: string, err: unknown) {
 /* ─── Module Control ──────────────────────────────────────────────────────── */
 /* ═══════════════════════════════════════════════════════════════════════════ */
 const ModuleControl: React.FC = () => {
-  const [guruId] = useState(() => {
-    return auth?.currentUser?.uid || 'demo-guru-001';
-  });
+  const { user } = useAuth();
+  const guruId = user?.uid || auth?.currentUser?.uid || 'demo-guru-001';
 
   const { topics: TOPICS } = useModules();
   const [topicLocks, setTopicLocks] = useState<Record<string, boolean>>({});

@@ -350,6 +350,7 @@ export default function TopicFlow() {
   const [isLocked, setIsLocked] = useState(false);
   const [loading, setLoading] = useState(true);
   const [answers, setAnswers] = useState<Record<string, any>>({});
+  const [mcAnswersList, setMcAnswersList] = useState<any[]>([]);
   const [simulationResult, setSimulationResult] = useState<any>(null);
   const [showSimModal, setShowSimModal] = useState(false);
   const [_submitting, setSubmitting] = useState(false);
@@ -442,6 +443,7 @@ export default function TopicFlow() {
           const draft = getDemoResponse(studentUid, topicId);
           if (draft) {
             setAnswers(draft.answers || {});
+            setMcAnswersList(draft.mcAnswers || []);
             setSimulationResult(draft.simulationResult || null);
             if (!draft.isDraft) {
               const quizStep = topic.steps.find((s) => s.type === 'uji-pemahaman');
@@ -497,6 +499,7 @@ export default function TopicFlow() {
         if (respSnap.exists()) {
           const respData = respSnap.data();
           setAnswers(respData.answers || {});
+          setMcAnswersList(respData.mcAnswers || []);
           setSimulationResult(respData.simulationResult || null);
           if (!respData.isDraft) {
             const quizStep = topic.steps.find((s) => s.type === 'uji-pemahaman');
@@ -535,7 +538,8 @@ export default function TopicFlow() {
 
       const executeSave = async () => {
         const progressDocId = `${studentUid}_${topicId}`;
-        const payload = {
+        const isAlreadySubmitted = completedScore !== null;
+        const payload: any = {
           studentUid,
           uid: studentUid,
           guruId,
@@ -544,8 +548,12 @@ export default function TopicFlow() {
           step: currentStep,
           answers: updatedAnswers,
           simulationResult: simRes || simulationResult,
-          isDraft: true,
+          isDraft: !isAlreadySubmitted,
         };
+
+        if (isAlreadySubmitted && typeof completedScore === 'number') {
+          payload.quizScore = completedScore;
+        }
 
         if (!db) {
           saveDemoResponse({
@@ -581,7 +589,7 @@ export default function TopicFlow() {
         }, 700);
       }
     },
-    [guruId, studentUid, topicId, currentStep, simulationResult]
+    [guruId, studentUid, topicId, currentStep, simulationResult, completedScore]
   );
 
   // Clean up timer on unmount
@@ -641,7 +649,7 @@ export default function TopicFlow() {
         topicId,
         moduleId: 'aku-cerdas-digital',
         step: currentStep,
-        isDraft: true,
+        isDraft: completedScore !== null ? false : true,
         answers: updatedAnswers,
         page2ActivitySubmitted: false,
         lastSaved: Date.now(),
@@ -692,7 +700,7 @@ export default function TopicFlow() {
       step: findStepIndex(topic, 'custom-komitmen', 102),
       answers: finalAnswers,
       simulationResult,
-      isDraft: true,
+      isDraft: completedScore !== null ? false : true,
       page2ActivitySubmitted: true,
     };
     const activityLogPayload = {
@@ -979,6 +987,11 @@ export default function TopicFlow() {
     if (!studentUid || !topicId || !topic) return;
     setSubmitting(true);
 
+    if (saveDraftTimerRef.current) {
+      clearTimeout(saveDraftTimerRef.current);
+      saveDraftTimerRef.current = null;
+    }
+
     // 1. Gather all answers from state + final submit
     const finalAnswers = {
       ...answers,
@@ -1190,11 +1203,12 @@ export default function TopicFlow() {
           ...payloadResponse,
           lastSaved: serverTimestamp(),
           submittedAt: serverTimestamp(),
-        });
-        await updateDoc(doc(db!, 'progress', progressDocId), {
+        }, { merge: true });
+        await setDoc(doc(db!, 'progress', progressDocId), {
           ...payloadProgress,
+          status: 'active',
           submittedAt: serverTimestamp(),
-        });
+        }, { merge: true });
         await setDoc(doc(db!, 'activityLog', activityLogDocId), {
           ...activityLogPayload,
           timestamp: serverTimestamp(),
@@ -1999,12 +2013,16 @@ export default function TopicFlow() {
             status={getStepStatus(step9Index, step9)}
             passage={step9.passage}
             answers={answers}
+            mcAnswersList={mcAnswersList}
           />
           {step10 && (
             <RefleksiStep
               question={step10.questions?.[0]?.question || 'Bagaimana pendapatmu setelah mempelajari topik ini?'}
-              initialAnswer={answers[reflectionQuestionId] || ''}
+              initialAnswer={typeof answers[reflectionQuestionId] === 'string' ? answers[reflectionQuestionId] : ''}
               onSave={(val) => handleAnswerChange(reflectionQuestionId, val)}
+              questions={(step10.questions || []).map((q) => ({ id: q.id, question: q.question }))}
+              answers={answers}
+              onSaveAnswer={(qId, val) => handleAnswerChange(qId, val)}
               instruction={step10.instruction}
               exampleInput={step10.exampleInput}
               status={getStepStatus(step10Index, step10)}

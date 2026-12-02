@@ -1215,7 +1215,7 @@ function MockupSketchbook() {
       <div className="pl-5 pr-3 py-3 space-y-2">
         <div className="flex items-center justify-between">
           <p className="text-xs font-bold text-slate-400 uppercase tracking-widest">Kertas Gambar A4</p>
-          <span className="text-xs text-slate-400 font-mono">SBdP · Kelas VI</span>
+          <span className="text-xs text-slate-400 font-mono">SBdP · Kelas V</span>
         </div>
         {!gagal ? (
           <div className="bg-white rounded-lg border border-slate-200 p-2 overflow-hidden">

@@ -17,6 +17,7 @@ import {
  updateDoc,
 } from 'firebase/firestore';
 import { auth, db } from '../../lib/firebase';
+import { useAuth } from '../../hooks/useAuth';
 import type { GalleryItem } from '../../types';
 import {
  getDemoGalleryItems,
@@ -29,9 +30,12 @@ function safeLog(label: string, err: unknown) {
 }
 
 export default function GalleryModeration() {
- const guruId = auth?.currentUser?.uid || '';
+ const { user } = useAuth();
+ const guruId = user?.uid || auth?.currentUser?.uid || '';
  const [items, setItems] = useState<GalleryItem[]>([]);
  const [loading, setLoading] = useState(true);
+ const [busyId, setBusyId] = useState<string | null>(null);
+ const [notice, setNotice] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
  const [filterStatus, setFilterStatus] = useState<'pending' | 'approved' | 'rejected'>('pending');
  const [refreshTrigger, setRefreshTrigger] = useState(0);
 
@@ -83,6 +87,8 @@ export default function GalleryModeration() {
  }, [guruId, refreshTrigger]);
 
  const handleApprove = async (id: string) => {
+ setBusyId(id);
+ setNotice(null);
  try {
  if (!db) {
  approveDemoGalleryItem(id, 'approved');
@@ -92,13 +98,19 @@ export default function GalleryModeration() {
  status: 'approved',
  });
  }
+ setNotice({ type: 'success', text: 'Karya berhasil disetujui dan langsung tampil di Galeri Kelas siswa!' });
  } catch (err) {
  safeLog('approve-item', err);
- alert('Gagal menyetujui karya.');
+ const msg = err instanceof Error ? err.message : 'Terjadi kesalahan.';
+ setNotice({ type: 'error', text: `Gagal menyetujui karya: ${msg}` });
+ } finally {
+ setBusyId(null);
  }
  };
 
  const handleReject = async (id: string) => {
+ setBusyId(id);
+ setNotice(null);
  try {
  if (!db) {
  approveDemoGalleryItem(id, 'rejected');
@@ -108,9 +120,13 @@ export default function GalleryModeration() {
  status: 'rejected',
  });
  }
+ setNotice({ type: 'success', text: 'Status karya dipindahkan ke Ditolak.' });
  } catch (err) {
  safeLog('reject-item', err);
- alert('Gagal menolak karya.');
+ const msg = err instanceof Error ? err.message : 'Terjadi kesalahan.';
+ setNotice({ type: 'error', text: `Gagal menolak karya: ${msg}` });
+ } finally {
+ setBusyId(null);
  }
  };
 
@@ -142,8 +158,29 @@ export default function GalleryModeration() {
 
  return (
  <div className="space-y-6">
+ {/* Feedback Notice */}
+ {notice && (
+ <div
+ className={`rounded-2xl px-4 py-3 text-sm font-medium flex items-center justify-between gap-3 border ${
+ notice.type === 'success'
+ ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+ : 'bg-rose-50 border-rose-200 text-rose-800'
+ }`}
+ >
+ <span>{notice.text}</span>
+ <button
+ type="button"
+ onClick={() => setNotice(null)}
+ className="opacity-70 hover:opacity-100 shrink-0"
+ aria-label="Tutup pesan"
+ >
+ <X size={16} />
+ </button>
+ </div>
+ )}
+
  {/* Tab Filter Status */}
- <div className="flex gap-2 border-b border-gray-200 pb-2">
+ <div className="flex flex-wrap gap-2 border-b border-gray-200 pb-2">
  <button
  onClick={() => setFilterStatus('pending')}
  className={`px-4 py-2 text-sm font-semibold rounded-xl transition-all ${
@@ -248,14 +285,16 @@ export default function GalleryModeration() {
  <div className="flex gap-2 pt-2">
  <button
  onClick={() => handleApprove(item.id)}
- className="flex-1 px-4 py-2 bg-success-500 hover:bg-success-600 text-white rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1.5 shadow-sm"
+ disabled={busyId === item.id}
+ className="flex-1 px-4 py-2 bg-success-500 hover:bg-success-600 disabled:opacity-60 text-white rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1.5 shadow-sm"
  >
  <Check size={14} />
- Setujui
+ {busyId === item.id ? 'Menyimpan...' : 'Setujui & Tampilkan'}
  </button>
  <button
  onClick={() => handleReject(item.id)}
- className="flex-1 px-4 py-2 bg-danger-50 hover:bg-danger-100 text-danger-600 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1.5"
+ disabled={busyId === item.id}
+ className="flex-1 px-4 py-2 bg-danger-50 hover:bg-danger-100 disabled:opacity-60 text-danger-600 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1.5"
  >
  <X size={14} />
  Tolak
@@ -267,10 +306,11 @@ export default function GalleryModeration() {
  <div className="flex pt-2">
  <button
  onClick={() => handleReject(item.id)}
- className="w-full px-4 py-2 bg-warning-50 hover:bg-warning-100 text-warning-700 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1.5"
+ disabled={busyId === item.id}
+ className="w-full px-4 py-2 bg-warning-50 hover:bg-warning-100 disabled:opacity-60 text-warning-700 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1.5"
  >
  <X size={14} />
- Batalkan Persetujuan (Pindahkan ke Ditolak)
+ {busyId === item.id ? 'Memproses...' : 'Batalkan Persetujuan (Pindahkan ke Ditolak)'}
  </button>
  </div>
  )}
@@ -279,10 +319,11 @@ export default function GalleryModeration() {
  <div className="flex pt-2">
  <button
  onClick={() => handleApprove(item.id)}
- className="w-full px-4 py-2 bg-success-50 hover:bg-success-100 text-success-700 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1.5"
+ disabled={busyId === item.id}
+ className="w-full px-4 py-2 bg-success-50 hover:bg-success-100 disabled:opacity-60 text-success-700 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1.5"
  >
  <Check size={14} />
- Pulihkan (Pindahkan ke Disetujui)
+ {busyId === item.id ? 'Menyimpan...' : 'Pulihkan & Tampilkan di Galeri'}
  </button>
  </div>
  )}

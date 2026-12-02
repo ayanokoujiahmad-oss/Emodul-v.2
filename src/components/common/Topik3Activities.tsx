@@ -251,11 +251,49 @@ export function Topik3Aktivitas1({ answers = {}, onSave }: ActivityProps) {
  </div>
 
  {/* Classification Table Area */}
- <div className="bg-white p-4">
+ <div className="bg-white p-3.5 sm:p-4">
  <p className="text-xs uppercase font-bold tracking-widest text-slate-400 mb-3 text-left">
  KLASIFIKASIKAN DATA PADA FORMULIR DI ATAS:
  </p>
- <div className="overflow-x-auto">
+
+ {/* Mobile Cards View */}
+ <div className="space-y-3 md:hidden">
+ {form.fields.map((field, i) => {
+ const fieldKey = `${form.id}_${i}`;
+ const fd = data[fieldKey] || {};
+ return (
+ <div key={fieldKey} className="rounded-xl border border-emerald-100 bg-emerald-50/20 p-3.5 space-y-2.5 text-left">
+ <p className="text-xs font-bold text-emerald-900">{field}</p>
+ <div className="flex flex-col gap-1.5">
+ {KATEGORI.map((k) => (
+ <label key={k.key} className="flex items-center gap-2 cursor-pointer text-xs font-medium text-slate-700 bg-white px-2.5 py-2 rounded-lg border border-slate-150">
+ <input
+ type="radio"
+ name={`${fieldKey}_keputusan_mobile`}
+ checked={fd.keputusan === k.key}
+ disabled={submitted}
+ onChange={() => update(fieldKey, 'keputusan', k.key)}
+ className="text-emerald-600 focus:ring-emerald-400"
+ />
+ {k.label}
+ </label>
+ ))}
+ </div>
+ <input
+ type="text"
+ value={fd.alasan || ''}
+ disabled={submitted}
+ onChange={(e) => update(fieldKey, 'alasan', e.target.value)}
+ placeholder="Tulis alasan singkat..."
+ className="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl focus:border-emerald-400 focus:outline-none text-xs disabled:bg-slate-50 disabled:text-slate-400"
+ />
+ </div>
+ );
+ })}
+ </div>
+
+ {/* Desktop Table View */}
+ <div className="hidden md:block overflow-x-auto">
  <table className="w-full border-collapse text-xs text-left">
  <thead>
  <tr className="bg-emerald-50 text-emerald-800">
@@ -617,7 +655,7 @@ export function Topik3Aktivitas4({ answers = {}, onSave }: ActivityProps) {
       url: "https://kelas.sd-harapan.sch.id/tugas",
       isSecure: true,
       title: "Portal Pengumpulan Tugas Online",
-      tagline: "Portal resmi kelas 6 SD Harapan.",
+      tagline: "Portal resmi kelas 5 SD Harapan.",
       feedbackClose: "Waduh, tugasmu tidak terkirim! Ini adalah Portal Tugas Kelas resmi sekolahmu. Situs ini aman (HTTPS) dan berada di bawah pengawasan guru sekolahmu. Jika kamu menutup situs ini tanpa mengirim tugas, kamu akan dianggap belum mengerjakan tugas, mendapat nilai nol (0), dan tertinggal pelajaran! Situs resmi sekolah dengan https:// dan domain sekolah (.sch.id) aman untuk diisi.",
       feedbackSubmit: "Hebat! Kamu mengumpulkan tugas sekolahmu dengan benar. Situs ini menggunakan domain resmi sekolah (.sch.id) dan protokol HTTPS aman. Mengirimkan nama, kelas, dan tugas ke portal resmi sekolah adalah tindakan yang benar dan aman untuk kelancaran belajarmu!"
     }
@@ -1194,7 +1232,7 @@ export function Topik3Aktivitas4({ answers = {}, onSave }: ActivityProps) {
                         Portal Tugas Resmi Sekolah
                       </h5>
                       <h4 className="font-bold text-xs uppercase tracking-tight text-white leading-tight">
-                        SD Negeri Harapan Indah - Kelas 6
+                        SD Negeri Harapan Indah - Kelas 5
                       </h4>
                     </div>
                   </div>

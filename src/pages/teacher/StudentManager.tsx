@@ -28,6 +28,7 @@ import {
   getDocs,
 } from 'firebase/firestore';
 import { db, auth } from '../../lib/firebase';
+import { useAuth } from '../../hooks/useAuth';
 import {
   createStudentCredential,
   deleteStudentCredential,
@@ -267,10 +268,8 @@ interface CSVStudent {
 /* ─── Student Manager Component ────────────────────────────────────────────── */
 /* ═══════════════════════════════════════════════════════════════════════════ */
 export default function StudentManager() {
-  // Try to read Guru UID. Fallback to demo guru ID if not logged in / demo
-  const [guruId] = useState(() => {
-    return auth?.currentUser?.uid || 'demo-guru-001';
-  });
+  const { user } = useAuth();
+  const guruId = user?.uid || auth?.currentUser?.uid || 'demo-guru-001';
 
   /* State */
   const [accounts, setAccounts] = useState<StudentAccount[]>([]);
@@ -336,7 +335,7 @@ export default function StudentManager() {
       password,
       passwordHash: 'managed-by-firebase-auth',
       displayName: student.displayName.trim(),
-      classId: student.classId || 'Kelas 6',
+      classId: student.classId || 'Kelas 5',
       guruId,
       studentUid,
       createdAt,
@@ -366,8 +365,8 @@ export default function StudentManager() {
   /* Download CSV Template */
   const handleDownloadTemplate = () => {
     const header = 'Nama Lengkap,Kelas,Username (Opsional),Password (Opsional)\n';
-    const row1 = 'Budi Hartono,Kelas 6A,budi6a,sandi123\n';
-    const row2 = 'Siti Aminah,Kelas 6A,,\n';
+    const row1 = 'Budi Hartono,Kelas 5A,budi5a,sandi123\n';
+    const row2 = 'Siti Aminah,Kelas 5A,,\n';
     const csvContent = '\uFEFF' + header + row1 + row2; // include UTF-8 BOM
 
     const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
@@ -390,7 +389,7 @@ export default function StudentManager() {
     const header = 'Nama Lengkap,Kelas,Username,Kata Sandi,Tanggal Dibuat,Status\n';
     const rows = accounts.map((acc) => {
       const name = acc.displayName || '-';
-      const classId = acc.classId || 'Kelas 6';
+      const classId = acc.classId || 'Kelas 5';
       const user = acc.username;
       const pass = acc.password || '-';
       const created = formatDate(acc.createdAt);
@@ -533,7 +532,7 @@ export default function StudentManager() {
         password,
         passwordHash: password,
         displayName: newName.trim() || '',
-        classId: selectedClassId || 'Kelas 6',
+        classId: selectedClassId || 'Kelas 5',
         guruId,
         createdAt: Date.now(),
         status: 'active',
@@ -567,7 +566,7 @@ export default function StudentManager() {
           username,
           password,
           displayName: payload.displayName || '',
-          classId: payload.classId || 'Kelas 6',
+          classId: payload.classId || 'Kelas 5',
           createdAt: payload.createdAt as number,
         });
       }
@@ -599,7 +598,7 @@ export default function StudentManager() {
             password,
             passwordHash: password,
             displayName: `Siswa ${accounts.length + i + 1}`,
-            classId: 'Kelas 6',
+            classId: 'Kelas 5',
             guruId,
             studentUid,
             createdAt: Date.now() + i,
@@ -628,7 +627,7 @@ export default function StudentManager() {
             username,
             password,
             displayName: '',
-            classId: 'Kelas 6',
+            classId: 'Kelas 5',
             createdAt: Date.now() + i,
           });
         }
@@ -671,7 +670,7 @@ export default function StudentManager() {
         }
 
         const name = cols[0] || '';
-        const classId = cols[1] || 'Kelas 6';
+        const classId = cols[1] || 'Kelas 5';
         let user = cols[2] || '';
         let pass = cols[3] || '';
 
@@ -1117,7 +1116,7 @@ export default function StudentManager() {
                   <li>Unggah file berformat <strong>.csv</strong>.</li>
                   <li>Susunan kolom wajib: <strong>Nama Siswa, Kelas, Username (opsional), Password (opsional)</strong>.</li>
                   <li>Jika username/password dikosongkan, sistem akan meng-generate otomatis secara acak & aman.</li>
-                  <li>Contoh baris: <code>Budi Hartono, Kelas 6A, budi6a, sandi123</code></li>
+                  <li>Contoh baris: <code>Budi Hartono, Kelas 5A, budi5a, sandi123</code></li>
                 </ul>
                 <div className="pt-2">
                   <button
@@ -1256,7 +1255,7 @@ export default function StudentManager() {
                       <span className="font-mono text-gray-600">{acc.password}</span>
                     </td>
                     <td className="px-5 py-3 text-gray-750 font-medium">{acc.displayName || <span className="text-gray-300">-</span>}</td>
-                    <td className="px-5 py-3 text-gray-500">{acc.classId || 'Kelas 6'}</td>
+                    <td className="px-5 py-3 text-gray-500">{acc.classId || 'Kelas 5'}</td>
                     <td className="px-5 py-3 text-gray-400 text-xs hidden sm:table-cell">{formatDate(acc.createdAt)}</td>
                     <td className="px-5 py-3">
                       <span

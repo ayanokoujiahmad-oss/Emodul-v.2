@@ -131,12 +131,12 @@ export interface StudentProgress {
 }
 
 export interface StudentTopicResponse {
-  id: string;
+  id?: string;
   studentUid: string;
   topicId: string;
   moduleId: string;
   step: number;
-  answers: Record<string, string | string[]>;
+  answers: Record<string, any>;
   simulationResult?: SimulationResult;
   lastSaved: any;
   isDraft: boolean;

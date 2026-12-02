@@ -72,6 +72,7 @@ const ClassGallery: React.FC = () => {
   const [showShareModal, setShowShareModal] = useState(false);
   const [shareText, setShareText] = useState('');
   const [shareTopic, setShareTopic] = useState(topicModules[0]?.id ?? '');
+  const [shareNotice, setShareNotice] = useState<string | null>(null);
   const [refreshTrigger, setRefreshTrigger] = useState(0);
 
   const triggerRefresh = () => setRefreshTrigger((prev) => prev + 1);
@@ -128,8 +129,14 @@ const ClassGallery: React.FC = () => {
       collection(db, 'classGallery'),
       where('guruId', '==', profile.guruId),
       where('status', '==', 'approved'),
-      orderBy('createdAt', 'desc'),
     );
+
+    const getTimestampMs = (ts: any): number => {
+      if (!ts) return 0;
+      if (typeof ts?.toMillis === 'function') return ts.toMillis();
+      if (typeof ts === 'number') return ts;
+      return new Date(ts).getTime() || 0;
+    };
 
     const unsub = onSnapshot(
       q,
@@ -138,7 +145,13 @@ const ClassGallery: React.FC = () => {
           id: d.id,
           ...d.data(),
         })) as GalleryItem[];
+        data.sort((a: any, b: any) => {
+          const timeA = getTimestampMs(a.createdAt ?? a.sharedAt);
+          const timeB = getTimestampMs(b.createdAt ?? b.sharedAt);
+          return timeB - timeA;
+        });
         setItems(data);
+        setSelectedItem((prev) => (prev ? data.find((it) => it.id === prev.id) ?? prev : null));
         setLoading(false);
       },
       (err) => {
@@ -306,6 +319,11 @@ const ClassGallery: React.FC = () => {
       }
       setShareText('');
       setShowShareModal(false);
+      setShareNotice(
+        !db
+          ? 'Karya berhasil dibagikan ke Galeri Kelas!'
+          : 'Karya berhasil dikirim! Menunggu persetujuan guru sebelum tampil di Galeri Kelas.',
+      );
       safeLog('info', 'Work shared to gallery');
     } catch (err) {
       safeLog('error', 'Failed to share work', err);
@@ -346,22 +364,22 @@ const ClassGallery: React.FC = () => {
       <div className="max-w-5xl mx-auto px-4 py-6 space-y-6">
         {/* ---- Header ---- */}
         <motion.div
-          className="flex items-center justify-between"
+          className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3"
           initial={{ opacity: 0, y: -20 }}
           animate={{ opacity: 1, y: 0 }}
         >
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-3 min-w-0">
             <motion.button
-              className="w-9 h-9 rounded-xl bg-white border border-gray-200 flex items-center justify-center text-gray-500 hover:bg-primary-50 hover:text-primary-600 transition-colors"
+              className="w-9 h-9 shrink-0 rounded-xl bg-white border border-gray-200 flex items-center justify-center text-gray-500 hover:bg-primary-50 hover:text-primary-600 transition-colors"
               whileTap={{ scale: 0.9 }}
               onClick={() => window.history.back()}
             >
               <ArrowLeft className="w-4 h-4" />
             </motion.button>
-            <div>
-              <h1 className="flex items-center gap-2 text-2xl font-display font-bold text-gray-800">
-                <Palette className="h-6 w-6 text-primary-500" />
-                Galeri Kelas
+            <div className="min-w-0">
+              <h1 className="flex items-center gap-2 text-xl sm:text-2xl font-display font-bold text-gray-800">
+                <Palette className="h-5 w-5 sm:h-6 sm:w-6 text-primary-500 shrink-0" />
+                <span className="truncate">Galeri Kelas</span>
               </h1>
               <p className="text-xs text-gray-400 mt-0.5">
                 {displayItems.length} karya ditampilkan
@@ -369,7 +387,7 @@ const ClassGallery: React.FC = () => {
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 self-end sm:self-auto shrink-0">
             {/* Filter toggle */}
             <motion.button
               className={`px-3 py-2 rounded-xl text-sm font-medium flex items-center gap-1.5 transition-colors ${
@@ -395,6 +413,21 @@ const ClassGallery: React.FC = () => {
             </motion.button>
           </div>
         </motion.div>
+
+        {/* ---- Share Notice ---- */}
+        {shareNotice && (
+          <div className="bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-2xl px-4 py-3 text-sm font-medium flex items-center justify-between gap-3">
+            <span>{shareNotice}</span>
+            <button
+              type="button"
+              onClick={() => setShareNotice(null)}
+              className="text-emerald-600 hover:text-emerald-800 shrink-0"
+              aria-label="Tutup pemberitahuan"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+        )}
 
         {/* ---- Filters bar ---- */}
         <AnimatePresence>

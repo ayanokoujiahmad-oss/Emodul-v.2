@@ -106,9 +106,9 @@ const ARTICLES: Article[] = [
  {
  id: 'news-3',
  headline: 'Bermain Game Online Adalah Cara Terbaik untuk Belajar Bahasa Inggris',
- excerpt: 'Beberapa murid kelas 6 berpendapat bahwa bermain game online jauh lebih cepat dan seru untuk menguasai bahasa Inggris dibanding belajar di kelas.',
- body: 'Halo teman-teman gamer semua! Kalian sadar gak sih kalau belajar bahasa Inggris lewat pelajaran di kelas itu membosankan banget? Nah, menurut kami anak-anak kelas 6, bermain game online dengan server luar negeri itu adalah cara PALING TOP, paling seru, dan paling cepat buat bikin kita langsung lancar berbahasa Inggris! Dibandingkan harus mendengarkan penjelasan tata bahasa yang rumit dari guru di papan tulis sampai pusing, mending kita main game online tembak-tembakan atau petualangan bareng teman-teman luar negeri tiap malam. Di dalam game kita dipaksa ngomong pakai bahasa Inggris biar menang. Pokoknya kalau kalian mau pintar ngomong bahasa Inggris, gak usah belajar teori di sekolah, langsung instal game aja di HP kalian, dijamin langsung jago cas-cis-cus!',
- source: 'Status media sosial @gamer_kelas6',
+ excerpt: 'Beberapa murid kelas 5 berpendapat bahwa bermain game online jauh lebih cepat dan seru untuk menguasai bahasa Inggris dibanding belajar di kelas.',
+ body: 'Halo teman-teman gamer semua! Kalian sadar gak sih kalau belajar bahasa Inggris lewat pelajaran di kelas itu membosankan banget? Nah, menurut kami anak-anak kelas 5, bermain game online dengan server luar negeri itu adalah cara PALING TOP, paling seru, dan paling cepat buat bikin kita langsung lancar berbahasa Inggris! Dibandingkan harus mendengarkan penjelasan tata bahasa yang rumit dari guru di papan tulis sampai pusing, mending kita main game online tembak-tembakan atau petualangan bareng teman-teman luar negeri tiap malam. Di dalam game kita dipaksa ngomong pakai bahasa Inggris biar menang. Pokoknya kalau kalian mau pintar ngomong bahasa Inggris, gak usah belajar teori di sekolah, langsung instal game aja di HP kalian, dijamin langsung jago cas-cis-cus!',
+ source: 'Status media sosial @gamer_kelas5',
  sourceVerified: false,
  author: 'Postingan Pribadi',
  category: 'OPINI WARGANET',

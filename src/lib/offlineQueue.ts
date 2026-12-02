@@ -16,6 +16,16 @@ let cachedQueue: OfflineQueueItem[] = [];
    Low-level helpers
    ───────────────────────────────────────────── */
 
+const FIRESTORE_INTERNAL_KEYS = new Set([
+  'converter',
+  'firestore',
+  '_firestore',
+  '_delegate',
+  '_key',
+  '_converter',
+  '_methodName',
+]);
+
 /**
  * Strip values that cannot survive a JSON round-trip
  * (functions, symbols, undefined, Firestore internal refs, etc.).
@@ -33,8 +43,8 @@ function sanitize(obj: Record<string, unknown>): Record<string, unknown> {
       continue;
     }
 
-    // Skip internal Firestore converter / ref fields
-    if (key.startsWith('_') || key === 'converter' || key === 'firestore') {
+    // Skip known internal Firestore converter / ref fields (keep app keys like _submitted, _score)
+    if (FIRESTORE_INTERNAL_KEYS.has(key)) {
       continue;
     }
 

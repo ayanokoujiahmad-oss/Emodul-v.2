@@ -31,8 +31,6 @@ import {
   query,
   where,
   onSnapshot,
-  orderBy,
-  limit,
 } from 'firebase/firestore';
 import { db } from '../../lib/firebase';
 import { safeLog } from '../../lib/safeLog';
@@ -187,15 +185,26 @@ const StudentDashboard: React.FC = () => {
       collection(db, 'classGallery'),
       where('guruId', '==', profile.guruId),
       where('status', '==', 'approved'),
-      orderBy('createdAt', 'desc'),
-      limit(8),
     );
+
+    const getTimestampMs = (ts: any): number => {
+      if (!ts) return 0;
+      if (typeof ts?.toMillis === 'function') return ts.toMillis();
+      if (typeof ts === 'number') return ts;
+      return new Date(ts).getTime() || 0;
+    };
 
     const unsub = onSnapshot(
       q,
       (snap) => {
         const data = snap.docs.map((d) => ({ id: d.id, ...d.data() } as GalleryItem));
-        const approved = data.filter((i) => i.status === 'approved');
+        const approved = data
+          .filter((i) => i.status === 'approved')
+          .sort((a: any, b: any) => {
+            const timeA = getTimestampMs(a.createdAt ?? a.sharedAt);
+            const timeB = getTimestampMs(b.createdAt ?? b.sharedAt);
+            return timeB - timeA;
+          });
         setGalleryItems(approved.slice(0, 4));
       },
       (err) => {

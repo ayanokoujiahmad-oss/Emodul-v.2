@@ -29,6 +29,9 @@ import {
   ChevronLeft,
   ChevronRight,
   ZoomIn,
+  CheckCircle2,
+  XCircle,
+  AlertCircle,
 } from 'lucide-react';
 import type {
   LearningObjective,
@@ -56,7 +59,7 @@ export function StepWrapper({ stepNumber, title, icon, children }: StepWrapperPr
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.4, ease: 'easeOut' }}
-      className="rounded-3xl border border-indigo-100/80 bg-white p-5 shadow-card sm:p-7"
+      className="rounded-3xl border border-indigo-100/80 bg-white p-3.5 shadow-card sm:p-7"
     >
       {/* Header */}
       <div className="mb-5 flex items-center gap-3.5 border-b border-slate-100 pb-4">
@@ -764,7 +767,41 @@ export function Activity1Table({ answers, onSave, readOnly }: {
         </p>
       </div>
 
-      <div className="overflow-x-auto border border-primary-100 rounded-2xl shadow-sm bg-white">
+      {/* Mobile Cards View */}
+      <div className="space-y-3 md:hidden">
+        <div className="rounded-2xl border border-primary-100 bg-primary-50/40 p-3.5 space-y-1 text-xs text-primary-800">
+          <p className="font-bold uppercase tracking-wide text-primary-600">Contoh Isian</p>
+          <p><strong>Aktivitas:</strong> Menonton video pembelajaran</p>
+          <p><strong>Perangkat:</strong> Gawai (HP/Tablet)</p>
+          <p><strong>Manfaat:</strong> Membantu memahami pelajaran dengan lebih mudah</p>
+        </div>
+        {rows.map((rowIdx) => (
+          <div key={rowIdx} className="rounded-2xl border border-primary-100 bg-white p-4 shadow-xs space-y-3">
+            <div className="flex items-center gap-2 border-b border-primary-50 pb-2">
+              <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-primary-500 text-xs font-bold text-white">
+                {rowIdx}
+              </span>
+              <span className="text-xs font-bold text-primary-800">Aktivitas Digital #{rowIdx}</span>
+            </div>
+            {columns.map((col) => (
+              <div key={col.key} className="space-y-1">
+                <label className="block text-xs font-bold text-slate-600">{col.header}</label>
+                <input
+                  type="text"
+                  value={values[`row_${rowIdx}_${col.key}`] ?? ''}
+                  onChange={e => handleChange(`row_${rowIdx}_${col.key}`, e.target.value)}
+                  placeholder={col.placeholder}
+                  disabled={readOnly}
+                  className="w-full px-3 py-2.5 border border-gray-200 rounded-xl text-sm outline-none focus:border-primary-400 bg-white disabled:bg-gray-50 disabled:text-gray-500"
+                />
+              </div>
+            ))}
+          </div>
+        ))}
+      </div>
+
+      {/* Desktop Table View */}
+      <div className="hidden md:block overflow-x-auto border border-primary-100 rounded-2xl shadow-sm bg-white">
       <table className="w-full text-xs text-left text-gray-500">
         <thead className="text-xs text-white uppercase bg-gradient-to-r from-primary-500 to-primary-400">
           <tr>
@@ -6865,6 +6902,7 @@ interface UjiPemahamanStepProps {
   status: 'belum' | 'draf' | 'dikirim' | 'dinilai';
   passage?: string;
   answers?: Record<string, any>;
+  mcAnswersList?: any[];
 }
 
 export function UjiPemahamanStep({
@@ -6877,6 +6915,7 @@ export function UjiPemahamanStep({
   status = 'belum',
   passage,
   answers = {},
+  mcAnswersList = [],
 }: UjiPemahamanStepProps) {
   // Local state for MC answers
   const [mcAnswers, setMcAnswers] = useState<Record<string, number>>(() => {
@@ -6982,6 +7021,61 @@ export function UjiPemahamanStep({
 
   const isSubmitted = status === 'dikirim' || status === 'dinilai' || submittedScore !== null;
 
+  // Robust student choice resolution
+  const resolveStudentSelection = (q: MCQuestionCustom, qi: number): number | undefined => {
+    // 1. Direct from mcAnswers state
+    if (mcAnswers[q.id] !== undefined && typeof mcAnswers[q.id] === 'number') {
+      return mcAnswers[q.id];
+    }
+    // 2. From answers prop
+    const ansVal = answers[q.id];
+    if (ansVal !== undefined && ansVal !== null && ansVal !== '') {
+      if (typeof ansVal === 'number' && ansVal >= 0 && ansVal < q.options.length) {
+        return ansVal;
+      }
+      const num = Number(ansVal);
+      if (Number.isInteger(num) && num >= 0 && num < q.options.length) {
+        return num;
+      }
+      if (typeof ansVal === 'string') {
+        const lower = ansVal.trim().toLowerCase();
+        if (['a', 'b', 'c', 'd'].includes(lower)) {
+          const idx = lower.charCodeAt(0) - 97;
+          if (idx >= 0 && idx < q.options.length) return idx;
+        }
+        const optIdx = q.options.findIndex((opt) => opt.toLowerCase() === lower);
+        if (optIdx >= 0) return optIdx;
+      }
+    }
+    // 3. Fallback to mcAnswersList
+    if (mcAnswersList && Array.isArray(mcAnswersList) && mcAnswersList.length > 0) {
+      const item = mcAnswersList.find((m: any) => m.questionId === q.id || m.questionText === q.question) || mcAnswersList[qi];
+      if (item) {
+        if (typeof item.selected === 'number' && item.selected >= 0 && item.selected < q.options.length) {
+          return item.selected;
+        }
+        if (typeof item.selected === 'string') {
+          const letter = item.selected.trim().toUpperCase();
+          if (['A', 'B', 'C', 'D'].includes(letter)) {
+            const idx = letter.charCodeAt(0) - 65;
+            if (idx >= 0 && idx < q.options.length) return idx;
+          }
+        }
+        if (item.answer) {
+          const optIdx = q.options.findIndex((opt) => opt.toLowerCase() === String(item.answer).toLowerCase());
+          if (optIdx >= 0) return optIdx;
+        }
+        if (item.correct === true || item.isCorrect === true) {
+          return q.correctIndex;
+        } else if (item.correct === false || item.isCorrect === false) {
+          const wrongIdx = q.options.findIndex((_, idx) => idx !== q.correctIndex);
+          return wrongIdx >= 0 ? wrongIdx : undefined;
+        }
+      }
+    }
+    return undefined;
+  };
+
   return (
     <StepWrapper stepNumber={9} title="Uji Pemahamanmu" icon={<Check className="h-5 w-5" />}>
       <ActivityHeader instruction={instruction} exampleInput={exampleInput} status={isSubmitted ? 'dikirim' : displayStatus} />
@@ -6993,20 +7087,57 @@ export function UjiPemahamanStep({
         <motion.div
           initial={{ scale: 0.95, opacity: 0 }}
           animate={{ scale: 1, opacity: 1 }}
-          className="mb-8 rounded-3xl border border-success-200 bg-success-50/50 p-6 text-center space-y-3"
+          className={`mb-8 rounded-3xl border p-6 text-center space-y-3 ${
+            (submittedScore ?? 0) >= 70
+              ? 'border-emerald-200 bg-emerald-50/60'
+              : (submittedScore ?? 0) >= 50
+              ? 'border-amber-200 bg-amber-50/60'
+              : 'border-rose-200 bg-rose-50/60'
+          }`}
         >
-          <div className="inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-success-100 text-success-600">
+          <div
+            className={`inline-flex h-12 w-12 items-center justify-center rounded-2xl ${
+              (submittedScore ?? 0) >= 70
+                ? 'bg-emerald-100 text-emerald-600'
+                : (submittedScore ?? 0) >= 50
+                ? 'bg-amber-100 text-amber-600'
+                : 'bg-rose-100 text-rose-600'
+            }`}
+          >
             <Award className="h-6 w-6" />
           </div>
           <div>
-            <h4 className="font-display font-black text-success-800 text-base">Evaluasi Selesai!</h4>
-            <p className="text-xs text-success-700 leading-relaxed font-bold mt-1">
-              Jawabanmu telah sukses dikirim ke guru untuk pemeriksaan essay.
+            <h4
+              className={`font-display font-black text-base ${
+                (submittedScore ?? 0) >= 70
+                  ? 'text-emerald-900'
+                  : (submittedScore ?? 0) >= 50
+                  ? 'text-amber-900'
+                  : 'text-rose-900'
+              }`}
+            >
+              Evaluasi Uji Pemahaman Selesai!
+            </h4>
+            <p className="text-xs text-slate-600 leading-relaxed font-medium mt-1">
+              Jawabanmu telah tersimpan dan terekam di sistem pembelajaran.
             </p>
             {submittedScore !== null && (
-              <p className="text-xl font-black text-success-600 mt-2">
-                Skor Kuis Pilihan Ganda: {submittedScore}%
-              </p>
+              <div className="mt-2.5">
+                <span
+                  className={`text-2xl font-black ${
+                    submittedScore >= 70
+                      ? 'text-emerald-600'
+                      : submittedScore >= 50
+                      ? 'text-amber-600'
+                      : 'text-rose-600'
+                  }`}
+                >
+                  Skor Evaluasi: {submittedScore}%
+                </span>
+                <p className="text-xs text-slate-500 font-semibold mt-1">
+                  {Math.round((submittedScore / 100) * mcQuestions.length)} dari {mcQuestions.length} soal pilihan ganda dijawab benar
+                </p>
+              </div>
             )}
           </div>
         </motion.div>
@@ -7017,15 +7148,48 @@ export function UjiPemahamanStep({
         {mcQuestions.length > 0 && (
           <div className="space-y-6 text-left">
             <h3 className="text-xs font-extrabold text-primary-400 uppercase tracking-wider flex items-center gap-1.5">
-              <span>Bagian 1: Pilihan Ganda</span>
+              <span>Bagian 1: Pilihan Ganda ({mcQuestions.length} Soal)</span>
             </h3>
             {mcQuestions.map((q, qi) => {
-              const selected = mcAnswers[q.id];
+              const selected = resolveStudentSelection(q, qi);
+              const isAnswered = selected !== undefined;
+              const isCorrect = isAnswered && selected === q.correctIndex;
+
+              let cardBorderClass = 'border-primary-105 bg-white';
+              if (isSubmitted) {
+                if (isCorrect) {
+                  cardBorderClass = 'border-emerald-300 bg-emerald-50/20';
+                } else if (isAnswered) {
+                  cardBorderClass = 'border-rose-300 bg-rose-50/25';
+                } else {
+                  cardBorderClass = 'border-amber-300 bg-amber-50/20';
+                }
+              }
+
               return (
-                <div key={q.id} className="rounded-2xl border border-primary-105 bg-white p-5 shadow-sm">
-                  <p className="mb-3 text-sm font-bold text-primary-700">
-                    {qi + 1}. {q.question}
-                  </p>
+                <div key={q.id} className={`rounded-2xl border p-5 shadow-sm transition-all ${cardBorderClass}`}>
+                  <div className="flex items-start justify-between gap-3 mb-3">
+                    <p className="text-sm font-bold text-primary-700">
+                      {qi + 1}. {q.question}
+                    </p>
+                    {isSubmitted && (
+                      <span className="shrink-0">
+                        {isCorrect ? (
+                          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-black bg-emerald-100 text-emerald-800 border border-emerald-300 shadow-2xs">
+                            <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" /> Benar (+10 Poin)
+                          </span>
+                        ) : isAnswered ? (
+                          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-black bg-rose-100 text-rose-800 border border-rose-300 shadow-2xs">
+                            <XCircle className="w-3.5 h-3.5 text-rose-600" /> Kurang Tepat (0 Poin)
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-black bg-amber-100 text-amber-800 border border-amber-300 shadow-2xs">
+                            <AlertCircle className="w-3.5 h-3.5 text-amber-600" /> Tidak Dijawab (0 Poin)
+                          </span>
+                        )}
+                      </span>
+                    )}
+                  </div>
                   {q.context && (
                     <div className="mb-3 p-3 bg-slate-50 border border-slate-100 rounded-xl text-xs text-slate-655 leading-relaxed font-semibold">
                       {q.context}
@@ -7036,21 +7200,48 @@ export function UjiPemahamanStep({
                       <img src={q.imageUrl} alt="Pertanyaan" className="object-contain max-h-48 w-full" />
                     </div>
                   )}
-                  <div className="grid grid-cols-1 gap-2">
+                  <div className="grid grid-cols-1 gap-2.5">
                     {q.options.map((opt, oi) => {
                       let optClass = 'border-slate-200 bg-white hover:bg-slate-50 text-slate-700';
-                      if (selected === oi) {
-                        optClass = 'border-primary-400 bg-primary-50 text-primary-800 ring-2 ring-primary-200';
-                      }
-                      if (isSubmitted) {
-                        if (oi === q.correctIndex) {
-                          optClass = 'border-success-400 bg-success-50 text-success-800 font-bold';
-                        } else if (selected === oi) {
-                          optClass = 'border-danger-400 bg-danger-50 text-danger-800';
+                      let statusBadge = null;
+
+                      if (!isSubmitted) {
+                        if (selected === oi) {
+                          optClass = 'border-primary-400 bg-primary-50 text-primary-800 ring-2 ring-primary-200';
+                        }
+                      } else {
+                        // Kuis sudah disubmit
+                        if (selected === oi) {
+                          if (oi === q.correctIndex) {
+                            // Siswa memilih ini dan BENAR
+                            optClass = 'border-emerald-500 bg-emerald-100/70 text-emerald-950 font-bold ring-2 ring-emerald-300';
+                            statusBadge = (
+                              <span className="ml-auto inline-flex items-center gap-1 text-[11px] font-black bg-emerald-600 text-white px-2.5 py-0.5 rounded-full shrink-0 shadow-2xs">
+                                <CheckCircle2 className="w-3 h-3" /> Jawaban Kamu (Benar)
+                              </span>
+                            );
+                          } else {
+                            // Siswa memilih ini dan SALAH
+                            optClass = 'border-rose-400 bg-rose-100/70 text-rose-950 font-bold ring-2 ring-rose-300';
+                            statusBadge = (
+                              <span className="ml-auto inline-flex items-center gap-1 text-[11px] font-black bg-rose-600 text-white px-2.5 py-0.5 rounded-full shrink-0 shadow-2xs">
+                                <XCircle className="w-3 h-3" /> Jawaban Kamu (Salah)
+                              </span>
+                            );
+                          }
+                        } else if (oi === q.correctIndex) {
+                          // Kunci jawaban yang benar (ketika siswa salah atau tidak jawab)
+                          optClass = 'border-emerald-400 bg-emerald-50/70 text-emerald-900 font-semibold border-dashed';
+                          statusBadge = (
+                            <span className="ml-auto inline-flex items-center gap-1 text-[11px] font-black bg-emerald-100 text-emerald-800 border border-emerald-300 px-2.5 py-0.5 rounded-full shrink-0">
+                              <CheckCircle2 className="w-3 h-3 text-emerald-600" /> Kunci Jawaban yang Benar
+                            </span>
+                          );
                         } else {
-                          optClass = 'border-slate-100 bg-white text-slate-400 opacity-60';
+                          optClass = 'border-slate-100 bg-white/70 text-slate-400 opacity-60';
                         }
                       }
+
                       return (
                         <button
                           key={oi}
@@ -7059,11 +7250,21 @@ export function UjiPemahamanStep({
                           onClick={() => handleMCSelect(q.id, oi)}
                           className={`flex w-full items-center gap-3 rounded-xl border px-4 py-3 text-left text-xs font-bold transition-all ${optClass}`}
                         >
-                          <span className={`flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-lg text-xs font-black ${selected === oi ? 'bg-primary-500 text-white' : 'bg-slate-100 text-slate-500'
-                            }`}>
+                          <span
+                            className={`flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-lg text-xs font-black ${
+                              selected === oi
+                                ? isSubmitted
+                                  ? oi === q.correctIndex
+                                    ? 'bg-emerald-600 text-white'
+                                    : 'bg-rose-600 text-white'
+                                  : 'bg-primary-500 text-white'
+                                : 'bg-slate-100 text-slate-500'
+                            }`}
+                          >
                             {String.fromCharCode(65 + oi)}
                           </span>
                           <span className="flex-1">{opt}</span>
+                          {statusBadge}
                         </button>
                       );
                     })}
@@ -7144,10 +7345,18 @@ export function UjiPemahamanStep({
   );
 }
 
-interface RefleksiStepProps {
+interface RefleksiQuestionItem {
+  id: string;
   question: string;
-  initialAnswer: string;
-  onSave: (val: string) => void;
+}
+
+interface RefleksiStepProps {
+  question?: string;
+  initialAnswer?: string;
+  onSave?: (val: string) => void;
+  questions?: RefleksiQuestionItem[];
+  answers?: Record<string, any>;
+  onSaveAnswer?: (qId: string, val: string) => void;
   instruction?: string;
   exampleInput?: string;
   status: 'belum' | 'draf' | 'dikirim' | 'dinilai';
@@ -7155,34 +7364,66 @@ interface RefleksiStepProps {
 }
 
 export function RefleksiStep({
-  question,
+  question = 'Bagaimana pendapatmu setelah mempelajari topik ini?',
   initialAnswer = '',
   onSave,
+  questions,
+  answers,
+  onSaveAnswer,
   instruction = 'Tuliskan refleksimu setelah menyelesaikan seluruh aktivitas pembelajaran pada topik ini. Refleksi membantu mengunci pelajaran penting dalam ingatanmu.',
   exampleInput = 'Contoh: Saya paling terkesan dengan tips cara membuat kata sandi yang aman dan akan menerapkannya mulai hari ini.',
   status = 'belum',
   content,
 }: RefleksiStepProps) {
-  const [val, setVal] = useState(initialAnswer);
-  const [saveState, setSaveState] = useState<'idle' | 'saving' | 'saved'>('idle');
+  const normalizedQuestions: RefleksiQuestionItem[] =
+    questions && questions.length > 0
+      ? questions
+      : [{ id: '__single__', question }];
+
+  const buildInitialMap = () => {
+    const map: Record<string, string> = {};
+    normalizedQuestions.forEach((q) => {
+      if (q.id === '__single__') {
+        map[q.id] = typeof initialAnswer === 'string' ? initialAnswer : '';
+      } else {
+        const raw = answers?.[q.id];
+        map[q.id] = typeof raw === 'string' ? raw : '';
+      }
+    });
+    return map;
+  };
+
+  const [vals, setVals] = useState<Record<string, string>>(buildInitialMap);
+  const [saveStates, setSaveStates] = useState<Record<string, 'idle' | 'saving' | 'saved'>>({});
   const isDisabled = status === 'dikirim' || status === 'dinilai';
 
   useEffect(() => {
-    setVal(initialAnswer);
-  }, [initialAnswer]);
+    setVals(buildInitialMap());
+  }, [initialAnswer, answers, questions]);
 
-  const handleChange = (text: string) => {
-    if (isDisabled) return;
-    setVal(text);
-    setSaveState('saving');
+  const commitValue = (qId: string, text: string) => {
+    if (qId === '__single__') {
+      onSave?.(text);
+    } else if (onSaveAnswer) {
+      onSaveAnswer(qId, text);
+    } else {
+      onSave?.(text);
+    }
   };
 
-  const handleBlur = () => {
+  const handleChange = (qId: string, text: string) => {
     if (isDisabled) return;
-    onSave(val);
-    setSaveState('saved');
+    setVals((prev) => ({ ...prev, [qId]: text }));
+    setSaveStates((prev) => ({ ...prev, [qId]: 'saving' }));
+    commitValue(qId, text);
+  };
+
+  const handleBlur = (qId: string) => {
+    if (isDisabled) return;
+    commitValue(qId, vals[qId] || '');
+    setSaveStates((prev) => ({ ...prev, [qId]: 'saved' }));
     setTimeout(() => {
-      setSaveState('idle');
+      setSaveStates((prev) => ({ ...prev, [qId]: 'idle' }));
     }, 2000);
   };
 
@@ -7190,42 +7431,54 @@ export function RefleksiStep({
     <StepWrapper stepNumber={10} title="Refleksi Akhir" icon={<Sparkles className="h-5 w-5 text-amber-500" />}>
       <ActivityHeader instruction={instruction} exampleInput={exampleInput} status={status} />
 
-      <div className="rounded-2xl border border-primary-100 bg-white p-5 shadow-sm text-left space-y-4">
+      <div className="rounded-2xl border border-primary-100 bg-white p-5 shadow-sm text-left space-y-5">
         {/* Render rich content (e.g., Piagam Mabar Aman for Topik 6) */}
         {content && (
-          <div className="rounded-2xl border border-amber-100 bg-gradient-to-r from-amber-50 to-orange-50/30 p-5 shadow-inner mb-4">
+          <div className="rounded-2xl border border-amber-100 bg-gradient-to-r from-amber-50 to-orange-50/30 p-5 shadow-inner mb-2">
             <div className="text-xs text-gray-700 leading-relaxed font-medium">
               <StudentRichContentRenderer content={content} />
             </div>
           </div>
         )}
-        <p className="text-sm font-bold text-primary-700 flex items-center gap-2">
-          💡 {question}
-        </p>
 
-        <div className="relative">
-          <textarea
-            value={val}
-            disabled={isDisabled}
-            onChange={(e) => handleChange(e.target.value)}
-            onBlur={handleBlur}
-            placeholder="Tuliskan refleksimu di sini..."
-            rows={5}
-            className="w-full rounded-xl border border-slate-250 bg-white px-4 py-3 text-xs text-slate-800 placeholder-slate-400 focus:border-primary-400 focus:outline-none focus:ring-1 focus:ring-primary-400 disabled:bg-slate-50 disabled:text-slate-500 font-medium"
-          />
-          <div className="absolute right-3 bottom-3 flex items-center gap-1">
-            {saveState === 'saving' && (
-              <span className="text-xs text-slate-400 flex items-center gap-1 font-bold">
-                <Loader2 className="h-3 w-3 animate-spin" /> Menyimpan...
-              </span>
-            )}
-            {saveState === 'saved' && (
-              <span className="text-xs text-success-500 flex items-center gap-1 font-bold">
-                <Check className="h-3 w-3" /> Tersimpan
-              </span>
-            )}
-          </div>
-        </div>
+        {normalizedQuestions.map((item, idx) => {
+          const itemSaveState = saveStates[item.id] || 'idle';
+          return (
+            <div key={item.id} className="space-y-2.5">
+              <p className="text-sm font-bold text-primary-700 flex items-start gap-2">
+                <span className="shrink-0">💡</span>
+                <span>
+                  {normalizedQuestions.length > 1 ? `${idx + 1}. ` : ''}
+                  {item.question}
+                </span>
+              </p>
+
+              <div className="relative">
+                <textarea
+                  value={vals[item.id] || ''}
+                  disabled={isDisabled}
+                  onChange={(e) => handleChange(item.id, e.target.value)}
+                  onBlur={() => handleBlur(item.id)}
+                  placeholder="Tuliskan refleksimu di sini..."
+                  rows={normalizedQuestions.length > 2 ? 3 : 4}
+                  className="w-full rounded-xl border border-slate-250 bg-white px-4 py-3 text-xs text-slate-800 placeholder-slate-400 focus:border-primary-400 focus:outline-none focus:ring-1 focus:ring-primary-400 disabled:bg-slate-50 disabled:text-slate-500 font-medium"
+                />
+                <div className="absolute right-3 bottom-3 flex items-center gap-1">
+                  {itemSaveState === 'saving' && (
+                    <span className="text-xs text-slate-400 flex items-center gap-1 font-bold">
+                      <Loader2 className="h-3 w-3 animate-spin" /> Menyimpan...
+                    </span>
+                  )}
+                  {itemSaveState === 'saved' && (
+                    <span className="text-xs text-success-500 flex items-center gap-1 font-bold">
+                      <Check className="h-3 w-3" /> Tersimpan
+                    </span>
+                  )}
+                </div>
+              </div>
+            </div>
+          );
+        })}
       </div>
     </StepWrapper>
   );
@@ -7650,7 +7903,7 @@ export function Aktivitas3TtsGamified({
   };
 
   return (
-    <div className="rounded-3xl border border-primary-100 bg-white p-5 shadow-sm text-left mt-6 space-y-4">
+    <div className="rounded-3xl border border-primary-100 bg-white p-3.5 sm:p-5 shadow-sm text-left mt-6 space-y-4">
       <div className="flex items-center gap-2">
         <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-100 text-indigo-700 shrink-0">
           <Sparkles className="h-4 w-4" />
@@ -7660,13 +7913,13 @@ export function Aktivitas3TtsGamified({
         </h3>
       </div>
       <p className="text-xs text-gray-500 leading-relaxed font-medium">
-        Jawab petunjuk di kolom kanan dengan mengetik, atau klik kotak pada papan TTS untuk langsung menuju isian petunjuk yang sesuai!
+        Jawab petunjuk di bawah/kanan dengan mengetik, atau ketuk kotak pada papan TTS untuk langsung menuju isian petunjuk yang sesuai! <span className="sm:hidden text-indigo-600 font-semibold">(Geser papan ke samping jika terpotong)</span>
       </p>
 
       <div className="flex flex-col lg:flex-row gap-5">
         {/* Crossword Grid View */}
-        <div className="flex-1 flex justify-center items-center bg-slate-50/50 p-4 rounded-xl border border-slate-100 shadow-inner">
-          <div className="flex flex-col gap-1 w-fit mx-auto overflow-auto">
+        <div className="flex-1 overflow-x-auto bg-slate-50/50 p-2.5 sm:p-4 rounded-xl border border-slate-100 shadow-inner">
+          <div className="flex flex-col gap-0.5 sm:gap-1 w-fit mx-auto">
             {Array.from({ length: rows }).map((_, r) => (
               <div key={r} className="flex gap-1">
                 {Array.from({ length: cols }).map((_, c) => {
@@ -7729,11 +7982,11 @@ export function Aktivitas3TtsGamified({
                     <div
                       key={c}
                       onClick={handleCellClick}
-                      className={`relative w-6 h-6 sm:w-8 sm:h-8 rounded flex items-center justify-center text-xs font-black border transition-all select-none ${cellClass} ${used ? 'cursor-pointer hover:ring-2 hover:ring-indigo-300' : ''}`}
+                      className={`relative w-[22px] h-[22px] sm:w-8 sm:h-8 rounded flex items-center justify-center text-[11px] sm:text-xs font-black border transition-all select-none ${cellClass} ${used ? 'cursor-pointer hover:ring-2 hover:ring-indigo-300' : ''}`}
                       title={used ? 'Klik untuk menuju ke input petunjuk kata ini' : undefined}
                     >
                       {label && (
-                        <span className="absolute top-0.5 left-0.5 text-xs font-black text-indigo-500 leading-none">
+                        <span className="absolute top-0 left-0.5 text-[8px] sm:text-[10px] font-black text-indigo-500 leading-none">
                           {label}
                         </span>
                       )}
@@ -7752,7 +8005,7 @@ export function Aktivitas3TtsGamified({
             <h4 className="text-xs font-black text-indigo-600 uppercase tracking-widest border-b border-indigo-100 pb-1">
               ✍️ JAWAB PERTANYAAN DI SINI
             </h4>
-            <div className="space-y-3 max-h-[350px] overflow-y-auto pr-1">
+            <div className="space-y-3 lg:max-h-[420px] lg:overflow-y-auto pr-1">
               {crosswordWords.map((word) => {
                 const val = answers[`q-${word.number}`] || '';
                 const isCorrect = val.toUpperCase() === word.text.toUpperCase();
@@ -8766,7 +9019,7 @@ export function AyoMengamatiTopik2Gamified({
           </div>
         </div>
 
-        <div className="bg-white border border-slate-150 rounded-2xl p-3 shadow-2xs min-w-[200px] space-y-1.5 self-start">
+        <div className="bg-white border border-slate-150 rounded-2xl p-3 shadow-2xs w-full sm:w-auto sm:min-w-[200px] space-y-1.5 self-start">
           <div className="flex justify-between items-center text-xs font-bold">
             <span className="text-slate-500">Pangkat Detektif:</span>
             <span className="text-amber-600 font-extrabold uppercase">{rank.label}</span>
@@ -8781,9 +9034,9 @@ export function AyoMengamatiTopik2Gamified({
         </div>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-12 gap-8 items-start">
+      <div className="grid grid-cols-1 md:grid-cols-12 gap-6 sm:gap-8 items-start">
         <div className="md:col-span-5 lg:col-span-4 flex justify-center">
-          <div className="w-full max-w-[290px] h-[540px] rounded-[3rem] border-[10px] border-slate-800 bg-slate-900 shadow-2xl overflow-hidden flex flex-col relative font-sans text-slate-800 select-none ring-4 ring-slate-800/10">
+          <div className="w-full max-w-[320px] sm:max-w-[290px] h-[500px] sm:h-[540px] rounded-[2.25rem] sm:rounded-[3rem] border-[6px] sm:border-[10px] border-slate-800 bg-slate-900 shadow-2xl overflow-hidden flex flex-col relative font-sans text-slate-800 select-none ring-4 ring-slate-800/10">
             <div className="absolute top-0 left-1/2 -translate-x-1/2 w-32 h-5 bg-slate-800 rounded-b-2xl z-20 flex items-center justify-center gap-1.5">
               <div className="w-10 h-1 bg-slate-950 rounded-full"></div>
               <div className="w-2 h-2 bg-slate-950 rounded-full border border-slate-700/50 flex items-center justify-center">
@@ -9216,6 +9469,7 @@ export function AyoDetektifBeritaT2({
   onSave,
 }: AyoDetektifBeritaT2Props) {
   const [activeNewsId, setActiveNewsId] = useState<string>('news-1');
+  const [isArticleExpanded, setIsArticleExpanded] = useState<boolean>(false);
 
   const isSubmitted = !!answers._submitted;
 
@@ -9232,7 +9486,7 @@ export function AyoDetektifBeritaT2({
       correct: 'benar',
       image: '/budi_robotik_winner.png',
       caption: 'Ilustrasi: Tim Robotik SD Harapan Bangsa tersenyum bangga setelah meraih Piala Juara 1 tingkat Provinsi Jawa Barat atas karya Robot Pemilah Sampah Otomatis mereka.',
-      text: 'BANDUNG, KOMPAS - Prestasi membanggakan kembali diukir oleh dunia pendidikan tingkat dasar di Jawa Barat. Tim Robotik Sekolah Dasar (SD) Harapan Bangsa berhasil menyabet medali emas dan trofi Juara 1 dalam ajang bergengsi Kompetisi Robotik Pelajar (KRP) tingkat Provinsi Jawa Barat yang berlangsung di Gedung Olahraga Arcamanik, Bandung, pada 15 Juni 2026.\n\nTim yang beranggotakan tiga siswa kelas 6, yaitu Andi, Siti, dan Roni, sukses memukau dewan juri melalui karya inovatif mereka berupa \'Robot Pemilah Sampah Otomatis\'. Robot ini dirancang menggunakan papan mikrokontroler sederhana dan sensor warna untuk memisahkan sampah organik, anorganik, dan logam secara presisi.\n\nKepala Sekolah SD Harapan Bangsa, Bpk. Ahmad Fauzi, menyatakan rasa syukur dan bangganya atas pencapaian ini. \'Kami sangat bersyukur. Anak-anak telah berlatih keras selama tiga bulan terakhir di bawah bimbingan guru ekstrakurikuler robotik kami. Kemenangan ini didedikasikan untuk seluruh warga sekolah,\' tuturnya saat diwawancarai.\n\nKepala Dinas Pendidikan Provinsi Jawa Barat, yang turut hadir dalam acara penutupan, menyerahkan piala dan piagam penghargaan secara langsung kepada para pemenang. Dengan kemenangan ini, tim SD Harapan Bangsa berhak mewakili Provinsi Jawa Barat di tingkat nasional yang akan diadakan di Jakarta pada akhir tahun nanti.'
+      text: 'BANDUNG, KOMPAS - Prestasi membanggakan kembali diukir oleh dunia pendidikan tingkat dasar di Jawa Barat. Tim Robotik Sekolah Dasar (SD) Harapan Bangsa berhasil menyabet medali emas dan trofi Juara 1 dalam ajang bergengsi Kompetisi Robotik Pelajar (KRP) tingkat Provinsi Jawa Barat yang berlangsung di Gedung Olahraga Arcamanik, Bandung, pada 15 Juni 2026.\n\nTim yang beranggotakan tiga siswa kelas 5, yaitu Andi, Siti, dan Roni, sukses memukau dewan juri melalui karya inovatif mereka berupa \'Robot Pemilah Sampah Otomatis\'. Robot ini dirancang menggunakan papan mikrokontroler sederhana dan sensor warna untuk memisahkan sampah organik, anorganik, dan logam secara presisi.\n\nKepala Sekolah SD Harapan Bangsa, Bpk. Ahmad Fauzi, menyatakan rasa syukur dan bangganya atas pencapaian ini. \'Kami sangat bersyukur. Anak-anak telah berlatih keras selama tiga bulan terakhir di bawah bimbingan guru ekstrakurikuler robotik kami. Kemenangan ini didedikasikan untuk seluruh warga sekolah,\' tuturnya saat diwawancarai.\n\nKepala Dinas Pendidikan Provinsi Jawa Barat, yang turut hadir dalam acara penutupan, menyerahkan piala dan piagam penghargaan secara langsung kepada para pemenang. Dengan kemenangan ini, tim SD Harapan Bangsa berhak mewakili Provinsi Jawa Barat di tingkat nasional yang akan diadakan di Jakarta pada akhir tahun nanti.'
     },
     {
       id: 'news-3',
@@ -9312,12 +9566,12 @@ export function AyoDetektifBeritaT2({
   }).length;
 
   return (
-    <div className="rounded-3xl border border-amber-100 bg-amber-50/20 p-6 shadow-md text-left mt-6 space-y-6">
+    <div className="rounded-3xl border border-amber-100 bg-amber-50/20 p-3.5 sm:p-6 shadow-md text-left mt-6 space-y-5 sm:space-y-6">
       {/* Title & Instructions */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-amber-100/50 pb-4">
         <div className="space-y-1">
           <div className="flex items-center gap-2.5">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-amber-400 to-amber-500 text-white shadow-md shadow-amber-200">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-amber-400 to-amber-500 text-white shadow-md shadow-amber-200">
               <svg className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" d="M12 6.042A8.967 8.967 0 006 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 016 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 016-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0018 18a8.967 8.967 0 00-6 2.292m0-14.25v14.25" />
               </svg>
@@ -9327,14 +9581,14 @@ export function AyoDetektifBeritaT2({
                 Aktivitas 2: Portal Analisis Berita
               </h3>
               <p className="text-xs text-gray-500 leading-normal font-semibold">
-                Bandingkan berbagai rilis berita di simulator laptop untuk menentukan kelayakannya.
+                Bandingkan berbagai rilis berita di portal bacaan untuk menentukan kelayakannya.
               </p>
             </div>
           </div>
         </div>
 
         {/* Gamified progress bar */}
-        <div className="bg-white border border-slate-150 rounded-2xl p-3 shadow-2xs min-w-[200px] space-y-1.5 self-start">
+        <div className="bg-white border border-slate-150 rounded-2xl p-3 shadow-2xs w-full sm:w-auto sm:min-w-[200px] space-y-1.5 self-start">
           <div className="flex justify-between items-center text-xs font-bold">
             <span className="text-slate-500">Kemajuan Analisis Berita:</span>
             <span className="text-amber-600 font-extrabold">{totalAnswered}/{newsItems.length} Berita</span>
@@ -9350,7 +9604,7 @@ export function AyoDetektifBeritaT2({
       </div>
 
       {/* Tabs Navigation */}
-      <div className="flex flex-wrap gap-2 border-b border-slate-200 pb-2">
+      <div className="grid grid-cols-2 sm:flex sm:flex-wrap gap-2 border-b border-slate-200 pb-3">
         {newsItems.map((n) => {
           const isActive = n.id === activeNewsId;
           const data = answers[n.id] || {};
@@ -9362,57 +9616,66 @@ export function AyoDetektifBeritaT2({
               key={n.id}
               type="button"
               onClick={() => setActiveNewsId(n.id)}
-              className={`px-4 py-2.5 rounded-xl text-xs font-black border transition-all flex items-center gap-1.5 cursor-pointer ${isActive
+              className={`px-3 py-2.5 sm:px-4 rounded-xl text-xs font-black border transition-all flex items-center justify-between sm:justify-start gap-1.5 cursor-pointer text-left ${isActive
                 ? 'bg-amber-500 border-amber-500 text-white shadow-md shadow-amber-200'
                 : 'bg-white border-slate-200 text-slate-655 hover:bg-slate-50 hover:border-slate-350'
                 }`}
             >
-              <span>{n.label}</span>
+              <span className="truncate">{n.label}</span>
               {isSubmitted ? (
                 isCorrect ? (
-                  <span className="text-xs bg-emerald-500 text-white px-1.5 py-0.25 rounded-md font-black shadow-3xs">✔</span>
+                  <span className="text-xs bg-emerald-500 text-white px-1.5 py-0.25 rounded-md font-black shadow-3xs shrink-0">✔</span>
                 ) : (
-                  <span className="text-xs bg-rose-500 text-white px-1.5 py-0.25 rounded-md font-black shadow-3xs">✖</span>
+                  <span className="text-xs bg-rose-500 text-white px-1.5 py-0.25 rounded-md font-black shadow-3xs shrink-0">✖</span>
                 )
               ) : isDone ? (
-                <span className="text-xs text-emerald-600 font-black">✔</span>
+                <span className={`text-xs font-black shrink-0 ${isActive ? 'text-white' : 'text-emerald-600'}`}>✔</span>
               ) : null}
             </button>
           );
         })}
       </div>
 
-      <div className="flex flex-col gap-8 w-full mt-6">
-        {/* Mock Laptop frame */}
+      <div className="flex flex-col gap-6 sm:gap-8 w-full mt-4 sm:mt-6">
+        {/* Responsive News Reader / Laptop frame */}
         <div className="max-w-3xl sm:max-w-4xl mx-auto w-full flex flex-col items-center">
-          {/* Screen / Bezel */}
-          <div className="w-full aspect-[16/10] sm:aspect-[16/9.5] rounded-t-2xl border-[12px] border-slate-800 bg-slate-900 shadow-2xl overflow-hidden relative">
-            {/* Webcam */}
-            <div className="absolute top-1.5 left-1/2 -translate-x-1/2 flex items-center justify-center z-20">
+          {/* Screen / Bezel: spacious card on mobile, classic laptop mockup on sm+ */}
+          <div className={`w-full rounded-2xl sm:rounded-b-none border-2 sm:border-[12px] border-slate-800 bg-slate-900 shadow-xl sm:shadow-2xl overflow-hidden relative flex flex-col ${isArticleExpanded ? 'h-auto sm:aspect-[16/9.5]' : 'h-[440px] sm:h-auto sm:aspect-[16/9.5]'}`}>
+            {/* Webcam (desktop only) */}
+            <div className="hidden sm:flex absolute top-1.5 left-1/2 -translate-x-1/2 items-center justify-center z-20">
               <div className="w-2.5 h-2.5 bg-slate-950 rounded-full border border-slate-700/80 flex items-center justify-center">
                 <div className="w-0.5 h-0.5 bg-blue-500 rounded-full opacity-60"></div>
               </div>
             </div>
 
             {/* Web Browser Screen View */}
-            <div className="absolute inset-0 bg-[#f1f3f4] flex flex-col text-slate-800 font-sans">
+            <div className={`${isArticleExpanded ? 'relative sm:absolute sm:inset-0' : 'absolute inset-0'} bg-[#f1f3f4] flex flex-col text-slate-800 font-sans`}>
               {/* Tab Bar */}
-              <div className="h-9 bg-[#e3e4e6] border-b border-slate-300 flex items-end px-3 gap-1 select-none text-xs">
-                <div className="flex gap-1.5 mr-4 pb-2.5">
-                  <div className="w-2.5 h-2.5 rounded-full bg-[#ff5f56]"></div>
-                  <div className="w-2.5 h-2.5 rounded-full bg-[#ffbd2e]"></div>
-                  <div className="w-2.5 h-2.5 rounded-full bg-[#27c93f]"></div>
+              <div className="h-9 bg-[#e3e4e6] border-b border-slate-300 flex items-end justify-between px-2.5 sm:px-3 gap-1 select-none text-xs shrink-0">
+                <div className="flex items-end gap-1 min-w-0">
+                  <div className="flex gap-1.5 mr-2 sm:mr-4 pb-2.5 shrink-0">
+                    <div className="w-2.5 h-2.5 rounded-full bg-[#ff5f56]"></div>
+                    <div className="w-2.5 h-2.5 rounded-full bg-[#ffbd2e]"></div>
+                    <div className="w-2.5 h-2.5 rounded-full bg-[#27c93f]"></div>
+                  </div>
+                  {/* Tab title */}
+                  <div className="bg-white px-2.5 sm:px-3 py-1.5 rounded-t-lg border-x border-t border-slate-300/80 flex items-center gap-1.5 font-bold text-slate-700 relative top-[1px] shadow-3xs min-w-0">
+                    <span>🌐</span>
+                    <span className="truncate max-w-[140px] sm:max-w-[180px]">{activeNews.label}</span>
+                  </div>
                 </div>
-                {/* Tab title */}
-                <div className="bg-white px-3 py-1.5 rounded-t-lg border-x border-t border-slate-300/80 flex items-center gap-1.5 font-bold text-slate-700 relative top-[1px] shadow-3xs">
-                  <span>🌐</span>
-                  <span className="truncate max-w-[120px]">{activeNews.label}</span>
-                </div>
+                <button
+                  type="button"
+                  onClick={() => setIsArticleExpanded((prev) => !prev)}
+                  className="sm:hidden mb-1 px-2 py-0.5 rounded-md bg-slate-700 text-white text-[10px] font-bold shrink-0"
+                >
+                  {isArticleExpanded ? 'Ringkas' : 'Baca Penuh'}
+                </button>
               </div>
 
               {/* Address bar navigation panel */}
-              <div className="bg-white border-b border-slate-200/80 px-3 py-2 flex items-center gap-2.5 select-none shadow-3xs">
-                <div className="flex gap-2 text-slate-400">
+              <div className="bg-white border-b border-slate-200/80 px-2.5 sm:px-3 py-1.5 sm:py-2 flex items-center gap-2 select-none shadow-3xs shrink-0">
+                <div className="hidden sm:flex gap-2 text-slate-400">
                   <svg className="h-4 w-4 hover:text-slate-650 cursor-pointer" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5">
                     <path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" />
                   </svg>
@@ -9424,18 +9687,18 @@ export function AyoDetektifBeritaT2({
                   </svg>
                 </div>
                 {/* URL block */}
-                <div className="flex-1 bg-[#f1f3f4] rounded-lg px-3.5 py-1.5 text-xs text-slate-600 font-semibold flex items-center gap-1.5 border border-slate-200">
-                  <span className="text-emerald-600 text-xs">🔒</span>
-                  <span className="text-emerald-700 font-bold">https://</span>
+                <div className="flex-1 min-w-0 bg-[#f1f3f4] rounded-lg px-2.5 sm:px-3.5 py-1.5 text-xs text-slate-600 font-semibold flex items-center gap-1 border border-slate-200">
+                  <span className="text-emerald-600 text-xs shrink-0">🔒</span>
+                  <span className="text-emerald-700 font-bold shrink-0">https://</span>
                   <span className="truncate font-medium">{activeNews.source.split('(')[1]?.replace(')', '') || 'berita-terpercaya.com'}</span>
                 </div>
               </div>
 
               {/* Viewport content */}
-              <div className="flex-1 overflow-y-auto bg-slate-100 p-5">
-                <article className="max-w-2xl mx-auto bg-white border border-slate-200/80 rounded-2xl shadow-xs p-5 space-y-4 font-serif">
+              <div className={`flex-1 bg-slate-100 p-2.5 sm:p-5 ${isArticleExpanded ? 'sm:overflow-y-auto' : 'overflow-y-auto'}`}>
+                <article className="max-w-2xl mx-auto bg-white border border-slate-200/80 rounded-2xl shadow-xs p-3.5 sm:p-5 space-y-3.5 sm:space-y-4 font-serif">
                   <div className="space-y-2 font-sans">
-                    <div className="flex justify-between items-center text-xs">
+                    <div className="flex flex-wrap justify-between items-center gap-1.5 text-xs">
                       <span className={`px-2.5 py-0.5 rounded-full font-black border tracking-wider text-xs ${activeNews.tagColor}`}>
                         {activeNews.tag}
                       </span>
@@ -9451,19 +9714,19 @@ export function AyoDetektifBeritaT2({
                   </div>
 
                   {/* News image and caption */}
-                  <div className="space-y-2 py-1 bg-slate-50 p-2.5 rounded-xl border border-slate-150">
+                  <div className="space-y-2 py-1 bg-slate-50 p-2 sm:p-2.5 rounded-xl border border-slate-150">
                     <img
                       src={activeNews.image}
                       alt={activeNews.label}
-                      className="w-full max-h-56 object-cover rounded-lg border border-slate-200/60 shadow-3xs"
+                      className="w-full max-h-48 sm:max-h-56 object-cover rounded-lg border border-slate-200/60 shadow-3xs"
                     />
-                    <p className="text-xs text-center text-slate-500 italic font-semibold leading-relaxed px-2">
+                    <p className="text-xs text-center text-slate-500 italic font-semibold leading-relaxed px-1 sm:px-2">
                       {activeNews.caption}
                     </p>
                   </div>
 
                   {/* Body text */}
-                  <div className="text-xs leading-relaxed text-slate-700 space-y-3 font-medium whitespace-pre-line text-left">
+                  <div className="text-xs sm:text-sm leading-relaxed text-slate-700 space-y-3 font-medium whitespace-pre-line text-left">
                     {activeNews.text}
                   </div>
                 </article>
@@ -9471,22 +9734,22 @@ export function AyoDetektifBeritaT2({
             </div>
           </div>
 
-          {/* Laptop physical chassis base */}
-          <div className="w-[104%] h-4 bg-gradient-to-b from-slate-700 to-slate-800 rounded-b-2xl shadow-lg border-x border-b border-slate-600/80 relative flex justify-center">
+          {/* Laptop physical chassis base (desktop only) */}
+          <div className="hidden sm:flex w-[104%] h-4 bg-gradient-to-b from-slate-700 to-slate-800 rounded-b-2xl shadow-lg border-x border-b border-slate-600/80 relative justify-center">
             {/* Lid indent */}
             <div className="w-20 h-1 bg-slate-950 rounded-b-md absolute top-0"></div>
           </div>
           {/* Bottom shadow */}
-          <div className="w-[94%] h-1 bg-slate-900/30 blur-[2px] rounded-full mt-0.5"></div>
+          <div className="hidden sm:block w-[94%] h-1 bg-slate-900/30 blur-[2px] rounded-full mt-0.5"></div>
         </div>
 
         {/* Lembar Kerja Form */}
-        <div className="max-w-3xl sm:max-w-4xl mx-auto w-full bg-slate-50/50 border border-slate-150 p-6 rounded-3xl space-y-5 shadow-2xs">
-          <div className="border-b border-slate-150 pb-3 flex justify-between items-baseline gap-2">
-            <h4 className="font-display font-black text-gray-800 text-xs">
+        <div className="max-w-3xl sm:max-w-4xl mx-auto w-full bg-slate-50/50 border border-slate-150 p-4 sm:p-6 rounded-3xl space-y-5 shadow-2xs">
+          <div className="border-b border-slate-150 pb-3 flex flex-col sm:flex-row sm:justify-between sm:items-baseline gap-1 sm:gap-2">
+            <h4 className="font-display font-black text-gray-800 text-xs sm:text-sm">
               Lembar Kerja Kriteria Kelayakan: <span className="text-amber-600">{activeNews.label}</span>
             </h4>
-            <span className="text-xs text-slate-450 font-black uppercase tracking-wider">
+            <span className="text-[11px] sm:text-xs text-slate-450 font-black uppercase tracking-wider shrink-0">
               Kanal Analisis
             </span>
           </div>

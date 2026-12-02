@@ -347,7 +347,7 @@ const KASUS = [
     mediaUrl: '/situasi_5_download.png',
     mediaType: 'image' as const,
     pertanyaan: 'Di manakah tombol unduh dokumen yang asli?',
-    caraKerja: 'Cara Pengerjaan: Amati halaman web. Jangan ketuk tombol download besar (hijau/merah) yang berkedip. Carilah link teks unduh asli yang berwarna biru kecil di bagian bawah ("Unduh Lembar_Kerja_IPA_Kelas_6.pdf").',
+    caraKerja: 'Cara Pengerjaan: Amati halaman web. Jangan ketuk tombol download besar (hijau/merah) yang berkedip. Carilah link teks unduh asli yang berwarna biru kecil di bagian bawah ("Unduh Lembar_Kerja_IPA_Kelas_5.pdf").',
     opsi: [
       {
         id: 'a',
@@ -358,7 +358,7 @@ const KASUS = [
       },
       {
         id: 'c',
-        text: 'Klik link teks kecil "Unduh Lembar_Kerja_IPA_Kelas_6.pdf".',
+        text: 'Klik link teks kecil "Unduh Lembar_Kerja_IPA_Kelas_5.pdf".',
         benar: true,
         feedbackTitle: '🛡️ MATA DETEKTIF SANGAT TAJAM!',
         feedbackDesc: 'Sempurna! Kamu memiliki mata detektif yang tajam. Tombol download yang sangat mencolok dan berkedip biasanya adalah iklan jebakan. Lebih baik mencari file di situs sekolah atau sumber resmi yang tepercaya!'
@@ -466,7 +466,7 @@ export function Topik4Aktivitas3({ answers = {}, onSave }: ActivityProps) {
 
   if (!started) {
     return (
-      <div className="bg-white border border-red-100 rounded-3xl p-5 sm:p-6 shadow-card space-y-6">
+      <div className="bg-white border border-red-100 rounded-3xl p-3.5 sm:p-6 shadow-card space-y-5 sm:space-y-6">
         {/* Top Header Info */}
         <div className="border-b border-slate-100 pb-4">
           <span className="text-xs uppercase font-bold tracking-widest text-red-500">
@@ -476,25 +476,25 @@ export function Topik4Aktivitas3({ answers = {}, onSave }: ActivityProps) {
             Latihan Mengambil Keputusan
           </h3>
           <p className="text-sm text-primary-500 mt-2 leading-relaxed">
-            Bacalah setiap situasi/studi kasus di bawah ini dengan cermat. Amati layar laptop simulasi di bawah, pilihlah <b>tindakan paling aman</b> dengan mengetuk langsung layar gawai di sebelah kiri, dan amankan seluruh data belajarmu!
+            Bacalah setiap situasi/studi kasus di bawah ini dengan cermat. Amati layar simulasi di bawah, pilihlah <b>tindakan paling aman</b> dengan mengetuk langsung layar gawai, dan amankan seluruh data belajarmu!
           </p>
         </div>
 
         {/* Full Screen Welcome Laptop Display */}
         <div className="w-full max-w-4xl mx-auto">
-          <div className="bg-slate-900 rounded-t-3xl p-3 border-4 border-slate-750 shadow-2xl relative">
-            <div className="absolute top-1.5 left-1/2 -translate-x-1/2 w-2 h-2 rounded-full bg-slate-950 border border-slate-800" />
-            <div className="bg-slate-950 rounded-2xl overflow-hidden aspect-[16/10] border border-slate-950 flex flex-col relative">
-              <div className="bg-slate-800 px-4 py-2 border-b border-slate-700/60 shrink-0 flex items-center justify-between">
-                <div className="flex gap-1.5">
+          <div className="bg-slate-900 rounded-2xl sm:rounded-t-3xl sm:rounded-b-none p-2 sm:p-3 border-2 sm:border-4 border-slate-750 shadow-xl sm:shadow-2xl relative">
+            <div className="hidden sm:block absolute top-1.5 left-1/2 -translate-x-1/2 w-2 h-2 rounded-full bg-slate-950 border border-slate-800" />
+            <div className="bg-slate-950 rounded-xl sm:rounded-2xl overflow-y-auto sm:overflow-hidden min-h-[340px] sm:min-h-0 sm:aspect-[16/10] border border-slate-950 flex flex-col relative">
+              <div className="bg-slate-800 px-3 sm:px-4 py-2 border-b border-slate-700/60 shrink-0 flex items-center justify-between gap-2">
+                <div className="flex gap-1.5 shrink-0">
                   <span className="w-2.5 h-2.5 rounded-full bg-red-400 block" />
                   <span className="w-2.5 h-2.5 rounded-full bg-amber-400 block" />
                   <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 block" />
                 </div>
-                <div className="text-xs text-slate-400 font-mono">http://sibercerdas.kemdikbud.go.id/simulasi-topik4</div>
-                <span className="text-xs text-slate-500 font-mono">🔋 100%</span>
+                <div className="text-[11px] sm:text-xs text-slate-400 font-mono truncate">http://sibercerdas.kemdikbud.go.id/simulasi-topik4</div>
+                <span className="hidden sm:inline text-xs text-slate-500 font-mono shrink-0">🔋 100%</span>
               </div>
-              <div className="flex-1 p-6 bg-slate-950 flex flex-col justify-center items-center text-center space-y-5 relative">
+              <div className="flex-1 p-4 sm:p-6 bg-slate-950 flex flex-col justify-center items-center text-center space-y-4 sm:space-y-5 relative">
                 <div className="absolute inset-0 opacity-10 bg-[linear-gradient(to_right,#808080_1px,transparent_1px),linear-gradient(to_bottom,#808080_1px,transparent_1px)] bg-[size:14px_24px]" />
                 <div className="w-14 h-14 bg-primary-900/40 rounded-2xl flex items-center justify-center border border-primary-500/30 shadow-[0_0_15px_rgba(239,68,68,0.2)] animate-pulse z-10">
                   <ShieldCheck className="h-8 w-8 text-primary-450" />
@@ -519,7 +519,7 @@ export function Topik4Aktivitas3({ answers = {}, onSave }: ActivityProps) {
               </div>
             </div>
           </div>
-          <div className="bg-slate-700 h-4.5 w-full rounded-b-2xl border-t border-slate-600 shadow-md relative flex justify-center">
+          <div className="hidden sm:flex bg-slate-700 h-4.5 w-full rounded-b-2xl border-t border-slate-600 shadow-md relative justify-center">
             <div className="w-24 h-1.5 bg-slate-800 rounded-b" />
           </div>
         </div>
@@ -528,7 +528,7 @@ export function Topik4Aktivitas3({ answers = {}, onSave }: ActivityProps) {
   }
 
   return (
-    <div className="bg-white border border-red-100 rounded-3xl p-5 sm:p-6 shadow-card space-y-6">
+    <div className="bg-white border border-red-100 rounded-3xl p-3.5 sm:p-6 shadow-card space-y-5 sm:space-y-6">
       {/* Top Header Info */}
       <div className="border-b border-slate-100 pb-4">
         <span className="text-xs uppercase font-bold tracking-widest text-red-500">
@@ -538,7 +538,7 @@ export function Topik4Aktivitas3({ answers = {}, onSave }: ActivityProps) {
           Latihan Mengambil Keputusan
         </h3>
         <p className="text-sm text-primary-500 mt-2 leading-relaxed">
-          Bacalah setiap situasi/studi kasus di bawah ini dengan cermat. Amati layar laptop simulasi di bawah, pilihlah <b>tindakan paling aman</b> dengan mengetuk langsung layar gawai di sebelah kiri, dan amankan seluruh data belajarmu!
+          Bacalah setiap situasi/studi kasus di bawah ini dengan cermat. Amati layar simulasi di bawah, pilihlah <b>tindakan paling aman</b> dengan mengetuk langsung layar gawai, dan amankan seluruh data belajarmu!
         </p>
       </div>
 
@@ -569,22 +569,22 @@ export function Topik4Aktivitas3({ answers = {}, onSave }: ActivityProps) {
       <div className="w-full max-w-4xl mx-auto">
         
         {/* Laptop Screen Body */}
-        <div className="bg-slate-900 rounded-t-3xl p-3 border-4 border-slate-750 shadow-2xl relative">
+        <div className="bg-slate-900 rounded-2xl sm:rounded-t-3xl sm:rounded-b-none p-2 sm:p-3 border-2 sm:border-4 border-slate-750 shadow-xl sm:shadow-2xl relative">
           {/* Mock Webcam */}
-          <div className="absolute top-1.5 left-1/2 -translate-x-1/2 w-2 h-2 rounded-full bg-slate-950 border border-slate-800" />
+          <div className="hidden sm:block absolute top-1.5 left-1/2 -translate-x-1/2 w-2 h-2 rounded-full bg-slate-950 border border-slate-800" />
           
           {/* Inner Display Screen */}
-          <div className="bg-slate-950 rounded-2xl overflow-hidden aspect-[16/10] border border-slate-950 flex flex-col relative">
+          <div className="bg-slate-950 rounded-xl sm:rounded-2xl overflow-y-auto sm:overflow-hidden min-h-[340px] sm:min-h-0 sm:aspect-[16/10] border border-slate-950 flex flex-col relative">
             
             {/* Top Bar of Device (Mock Chrome/Operating System) */}
-            <div className="bg-slate-800 px-4 py-2 border-b border-slate-700/60 shrink-0 flex items-center justify-between">
-              <div className="flex gap-1.5">
+            <div className="bg-slate-800 px-3 sm:px-4 py-2 border-b border-slate-700/60 shrink-0 flex items-center justify-between gap-2">
+              <div className="flex gap-1.5 shrink-0">
                 <span className="w-2.5 h-2.5 rounded-full bg-red-400 block" />
                 <span className="w-2.5 h-2.5 rounded-full bg-amber-400 block" />
                 <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 block" />
               </div>
               {/* Address Bar */}
-              <div className="flex-1 max-w-[280px] bg-slate-950 rounded-lg py-1 px-3 text-xs font-mono text-slate-400 flex items-center gap-1.5 mx-auto truncate border border-slate-800 text-left">
+              <div className="flex-1 min-w-0 sm:max-w-[280px] bg-slate-950 rounded-lg py-1 px-2.5 sm:px-3 text-[11px] sm:text-xs font-mono text-slate-400 flex items-center gap-1.5 mx-auto truncate border border-slate-800 text-left">
                 {activeCase.id === 'kasus-1' && (
                   <>
                     <span className="text-amber-500">⚠️ Tidak Aman</span>
@@ -626,7 +626,7 @@ export function Topik4Aktivitas3({ answers = {}, onSave }: ActivityProps) {
             </div>
 
             {/* Full Width Display Body */}
-            <div className="flex-1 bg-slate-950 flex flex-col justify-center items-center relative overflow-hidden p-6">
+            <div className="flex-1 bg-slate-950 flex flex-col justify-center items-center relative overflow-y-auto sm:overflow-hidden p-3 sm:p-6">
               
               {/* Disable click actions once answered/submitted */}
               <div className={`w-full h-full flex flex-col justify-center items-center ${
@@ -764,7 +764,7 @@ export function Topik4Aktivitas3({ answers = {}, onSave }: ActivityProps) {
                 {activeCase.id === 'kasus-5' && (
                   <div className="w-full max-w-xs rounded-2xl overflow-hidden bg-slate-900 border border-slate-700 flex flex-col p-3 shadow-2xl text-center space-y-2.5">
                     <div className="text-left border-b border-slate-850 pb-1 shrink-0">
-                      <h5 className="font-extrabold text-xs text-slate-200">🗂️ File PDF Siswa Kelas 6</h5>
+                      <h5 className="font-extrabold text-xs text-slate-200">🗂️ File PDF Siswa Kelas 5</h5>
                       <p className="text-xs text-slate-455">Tugas_Harian_Siswa_IPA.pdf</p>
                     </div>
                     <div className="space-y-2 flex-1 flex flex-col justify-center">
@@ -785,7 +785,7 @@ export function Topik4Aktivitas3({ answers = {}, onSave }: ActivityProps) {
                           onClick={() => handleAction('c')} 
                           className="text-xs text-slate-450 hover:text-slate-300 underline cursor-pointer inline-block"
                         >
-                          Unduh Lembar_Kerja_IPA_Kelas_6.pdf
+                          Unduh Lembar_Kerja_IPA_Kelas_5.pdf
                         </span>
                       </div>
                     </div>
@@ -1086,7 +1086,7 @@ export function Topik4Aktivitas4({ answers = {}, onSave }: ActivityProps) {
 
       <div className="flex flex-col md:flex-row gap-6 items-stretch">
         <div className="flex flex-col items-center gap-2 flex-shrink-0">
-          <div className="w-[280px] h-[480px] bg-slate-950 border-[8px] border-slate-800 rounded-[40px] overflow-hidden shadow-2xl relative flex flex-col justify-between select-none">
+          <div className="w-full max-w-[300px] sm:w-[280px] h-[480px] bg-slate-950 border-[6px] sm:border-[8px] border-slate-800 rounded-[32px] sm:rounded-[40px] overflow-hidden shadow-2xl relative flex flex-col justify-between select-none">
             <div className="absolute top-0 inset-x-0 h-6 bg-gradient-to-b from-black/60 to-transparent flex justify-between items-center px-4 text-xs text-white/95 font-semibold z-20 pointer-events-none">
               <span>13:40</span>
               <div className="w-14 h-3 bg-black rounded-full border border-white/10" />
@@ -1559,7 +1559,7 @@ const SKENARIO_AMAN: SkenarioData[] = [
             <div className="w-6 h-6 rounded bg-emerald-600 flex items-center justify-center">
               <span className="text-white text-xs font-bold">GC</span>
             </div>
-            <span className="text-xs font-bold leading-none">Wali Kelas 6-B</span>
+            <span className="text-xs font-bold leading-none">Wali Kelas 5-B</span>
           </div>
           <Search className="w-3.5 h-3.5 text-indigo-200" />
         </div>

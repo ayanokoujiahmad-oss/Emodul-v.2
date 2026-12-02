@@ -87,7 +87,7 @@ const SCENARIOS: Scenario[] = [
  context: 'Kamu ingin menulis deskripsi singkat di halaman profil game-mu. Pilihan bio mana yang paling tepat?',
  options: [
  {
- text: '"Siswa Kelas 6 SDN Cerdas 1 | Chat me di WA: 0812-3456-7890 | Jl. Melati No. 5"',
+ text: '"Siswa Kelas 5 SDN Cerdas 1 | Chat me di WA: 0812-3456-7890 | Jl. Melati No. 5"',
  description: 'Menulis sekolah, nomor HP aktif, dan alamat rumah lengkap.',
  isSafe: false,
  points: 0,

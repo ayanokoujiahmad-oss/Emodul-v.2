@@ -60,13 +60,12 @@ Hoaks - Informasi palsu atau berita tidak benar yang sengaja disebarkan di inter
       title: "Peta Materi",
       content: `Peta perjalanan belajarmu:
 
-Tahap 1: Membaca cerita Raka tentang pesan berantai di grup kelas.
-Tahap 2: Menjawab tantangan awal "Seberapa Jeli Matamu?".
-Tahap 3: Mempelajari materi tentang hoaks, fakta, opini, dan cara mengecek fakta.
-Tahap 4: Menganalisis informasi untuk menentukan apakah informasi tersebut valid atau meragukan.
-Tahap 5: Mengevaluasi kredibilitas portal berita berdasarkan sumber, tanggal, isi, bukti, dan gaya bahasa.
-Tahap 6: Menentukan tindakan yang tepat melalui simulasi Detektif Fakta.
-Tahap 7: Mengerjakan uji pemahaman dan refleksi belajar.` 
+Tahap 1: Mengamati komik tentang penggunaan gawai dan menjawab tantangan awal.
+Tahap 2: Mempelajari perangkat digital, manfaat internet, serta hak & tanggung jawab pengguna digital.
+Tahap 3: Mencatat aktivitas digital sehari-hari dan menganalisis risiko penggunaan gawai.
+Tahap 4: Bermain Teka-Teki Silang (TTS) Digital Cerdas dan mengamati studi kasus.
+Tahap 5: Membuat Kartu Komitmen Pengguna Digital Cerdas lengkap dengan tanda tangan.
+Tahap 6: Mengerjakan uji pemahaman dan refleksi belajar.`
     },
     {
       type: "bersiap-belajar",
@@ -652,35 +651,6 @@ Kamu akan:
           ],
           points: 10,
           explanation: "Tautan yang tidak jelas bisa berbahaya, jadi kita perlu mengecek sumbernya dulu."
-        },
-        {
-          id: qid(),
-          type: "mc",
-          question: "Mengapa kita perlu membedakan manfaat dan risiko dunia digital?",
-          options: [
-            {
-              id: "a",
-              text: "Agar kita dapat menggunakan teknologi dengan aman dan sesuai tujuan",
-              isCorrect: true
-            },
-            {
-              id: "b",
-              text: "Agar kita dapat memilih aplikasi yang paling seru untuk dipakai lebih lama",
-              isCorrect: false
-            },
-            {
-              id: "c",
-              text: "Agar kita tahu kapan boleh mengabaikan aturan karena sedang belajar",
-              isCorrect: false
-            },
-            {
-              id: "d",
-              text: "Agar kita bisa mencoba semua fitur digital sebelum meminta bantuan",
-              isCorrect: false
-            }
-          ],
-          points: 10,
-          explanation: "Dengan memahami manfaat dan risiko, kita dapat memakai teknologi dengan aman dan sesuai tujuan."
         },
         {
           id: qid(),
@@ -2189,13 +2159,11 @@ Internet itu seperti kota besar — seru untuk dijelajahi, tapi kamu harus tahu 
       title: "Peta Materi",
       content: `Peta perjalanan belajarmu:
 
-Tahap 1: Membaca cerita Raka tentang pesan berantai di grup kelas.
-Tahap 2: Menjawab tantangan awal "Seberapa Jeli Matamu?".
-Tahap 3: Mempelajari materi tentang hoaks, fakta, opini, dan cara mengecek fakta.
-Tahap 4: Menganalisis informasi untuk menentukan apakah informasi tersebut valid atau meragukan.
-Tahap 5: Mengevaluasi kredibilitas portal berita berdasarkan sumber, tanggal, isi, bukti, dan gaya bahasa.
-Tahap 6: Menentukan tindakan yang tepat melalui simulasi Detektif Fakta.
-Tahap 7: Mengerjakan uji pemahaman dan refleksi belajar.`
+Tahap 1: Membaca cerita "Tahan Dulu Sebelum Klik!" dan menjawab tantangan awal tautan berbahaya.
+Tahap 2: Mempelajari ciri tautan phishing, malware, Wi-Fi publik, dan jurus 4P keamanan siber.
+Tahap 3: Menjadi Detektif Tautan dan memilih tindakan paling aman di berbagai situasi siber.
+Tahap 4: Berlatih melapor konten tidak pantas dan menganalisis studi kasus top-up ilegal.
+Tahap 5: Mengerjakan uji pemahaman dan refleksi belajar.`
     },
     {
       type: "bersiap-belajar",
@@ -3035,13 +3003,11 @@ Di balik layar gawai atau komputer, ada manusia sungguhan yang bisa merasa sedih
       title: "Peta Materi",
       content: `Peta perjalanan belajarmu:
 
-Tahap 1: Membaca cerita Raka tentang pesan berantai di grup kelas.
-Tahap 2: Menjawab tantangan awal "Seberapa Jeli Matamu?".
-Tahap 3: Mempelajari materi tentang hoaks, fakta, opini, dan cara mengecek fakta.
-Tahap 4: Menganalisis informasi untuk menentukan apakah informasi tersebut valid atau meragukan.
-Tahap 5: Mengevaluasi kredibilitas portal berita berdasarkan sumber, tanggal, isi, bukti, dan gaya bahasa.
-Tahap 6: Menentukan tindakan yang tepat melalui simulasi Detektif Fakta.
-Tahap 7: Mengerjakan uji pemahaman dan refleksi belajar.`
+Tahap 1: Membaca bacaan komunikasi digital dan menjawab tantangan awal pesan santun.
+Tahap 2: Mempelajari etika berkomunikasi (netiket), empati, dan filter THINK sebelum mengirim pesan.
+Tahap 3: Memilah komentar santun dan berlatih mengubah kalimat kasar di Klinik Bahasa.
+Tahap 4: Menganalisis studi kasus komentar dan berlatih simulasi Chat Bijak.
+Tahap 5: Mengerjakan uji pemahaman dan refleksi belajar.`
     },
     {
       type: "bersiap-belajar",
@@ -3330,7 +3296,7 @@ Mari kita pilah istilah-istilah di atas menggunakan format tabel [table: Kolom1,
 ---
 
 ## C. Studi Kasus: Grup Chat Kelas
-Di grup WhatsApp kelas 6A, terjadi percakapan berikut:
+Di grup WhatsApp kelas 5A, terjadi percakapan berikut:
 
 > **Adi:** "Hei semuanya, siapa yang bisa bantu PR Matematika?"
 > **Bela:** "Aku juga belum bisa "
@@ -3794,13 +3760,11 @@ Di dunia digital, kata-kata yang kita kirim bisa membuat orang lain tersenyum at
       title: "Peta Materi",
       content: `Peta perjalanan belajarmu:
 
-Tahap 1: Membaca cerita Raka tentang pesan berantai di grup kelas.
-Tahap 2: Menjawab tantangan awal "Seberapa Jeli Matamu?".
-Tahap 3: Mempelajari materi tentang hoaks, fakta, opini, dan cara mengecek fakta.
-Tahap 4: Menganalisis informasi untuk menentukan apakah informasi tersebut valid atau meragukan.
-Tahap 5: Mengevaluasi kredibilitas portal berita berdasarkan sumber, tanggal, isi, bukti, dan gaya bahasa.
-Tahap 6: Menentukan tindakan yang tepat melalui simulasi Detektif Fakta.
-Tahap 7: Mengerjakan uji pemahaman dan refleksi belajar.`
+Tahap 1: Membaca cerita menjadi teman baik di dunia digital dan menjawab tantangan awal.
+Tahap 2: Mempelajari dampak cyberbullying, sikap empati, serta peran upstander.
+Tahap 3: Merefleksikan tayangan video dan menganalisis studi kasus pesan & komentar.
+Tahap 4: Berlatih mengambil sikap aman dan peduli di Pusat Simulasi Cyberbullying.
+Tahap 5: Mengerjakan uji pemahaman, refleksi belajar, dan Ikrar Teman Baik Digital.`
     },
     {
       type: "bersiap-belajar",
@@ -4427,13 +4391,11 @@ Bayangkan kamu sudah susah payah membuat gambar yang indah, lalu seseorang menga
       title: "Peta Materi",
       content: `Peta perjalanan belajarmu:
 
-Tahap 1: Membaca cerita Raka tentang pesan berantai di grup kelas.
-Tahap 2: Menjawab tantangan awal "Seberapa Jeli Matamu?".
-Tahap 3: Mempelajari materi tentang hoaks, fakta, opini, dan cara mengecek fakta.
-Tahap 4: Menganalisis informasi untuk menentukan apakah informasi tersebut valid atau meragukan.
-Tahap 5: Mengevaluasi kredibilitas portal berita berdasarkan sumber, tanggal, isi, bukti, dan gaya bahasa.
-Tahap 6: Menentukan tindakan yang tepat melalui simulasi Detektif Fakta.
-Tahap 7: Mengerjakan uji pemahaman dan refleksi belajar.`
+Tahap 1: Membaca "Kisah Istana Pasir dan Karya Kita" dan menjawab tantangan awal hak cipta.
+Tahap 2: Mempelajari hak cipta, plagiarisme, lisensi Creative Commons, dan jurus 3J.
+Tahap 3: Berburu sumber gambar yang aman serta memilah tindakan boleh/tidak boleh.
+Tahap 4: Berlatih menulis atribusi/kredit karya dan simulasi konten bertanggung jawab.
+Tahap 5: Mengerjakan uji pemahaman dan refleksi belajar.`
     },
     {
       type: "bersiap-belajar",
@@ -4752,7 +4714,7 @@ Dengan membiasakan menulis sumber gambar sesuai aturan ini, kamu sudah belajar m
       title: "Ayo, Mengamati!",
       content: `## Studi Kasus: Gambar Gita
 
-Gita kelas 6 SD sangat pandai menggambar. Dia mengunggah gambar kartun buatannya di Instagram. Gambar itu sangat bagus dan mendapat banyak like.
+Gita kelas 5 SD sangat pandai menggambar. Dia mengunggah gambar kartun buatannya di Instagram. Gambar itu sangat bagus dan mendapat banyak like.
 
 Seminggu kemudian, temannya memberitahu bahwa seseorang mengambil gambar Gita dan mempostingnya di akun mereka sendiri, bahkan **mengaku bahwa gambar itu adalah buatannya**. Orang tersebut bahkan mengikuti lomba menggambar menggunakan karya Gita!
 
@@ -4857,7 +4819,7 @@ Ayo tunjukkan bahwa kamu adalah Pelindung Karya yang menghargai kreativitas! `,
         {
           id: qid(),
           type: "mc",
-          question: "Manakah kegiatan siswa kelas 6 yang paling jelas menghasilkan karya digital?",
+          question: "Manakah kegiatan siswa kelas 5 yang paling jelas menghasilkan karya digital?",
           options: [
             {
               id: "a",
@@ -5188,13 +5150,11 @@ const topic8: Topic = {
       title: "Peta Materi",
       content: `Peta perjalanan belajarmu:
 
-Tahap 1: Membaca cerita Raka tentang pesan berantai di grup kelas.
-Tahap 2: Menjawab tantangan awal "Seberapa Jeli Matamu?".
-Tahap 3: Mempelajari materi tentang hoaks, fakta, opini, dan cara mengecek fakta.
-Tahap 4: Menganalisis informasi untuk menentukan apakah informasi tersebut valid atau meragukan.
-Tahap 5: Mengevaluasi kredibilitas portal berita berdasarkan sumber, tanggal, isi, bukti, dan gaya bahasa.
-Tahap 6: Menentukan tindakan yang tepat melalui simulasi Detektif Fakta.
-Tahap 7: Mengerjakan uji pemahaman dan refleksi belajar.`
+Tahap 1: Membaca pengantar kampanye digital dan menjawab pertanyaan pemandu.
+Tahap 2: Merancang ide pesan kampanye pada tantangan awal.
+Tahap 3: Mempelajari langkah berkarya aman dan checklist CERDAS.
+Tahap 4: Membuat proyek kampanye digital dan membagikannya ke Galeri Kelas.
+Tahap 5: Mengerjakan uji pemahaman dan refleksi akhir pembelajaran.`
     },
     {
       type: "bersiap-belajar",
@@ -5505,7 +5465,7 @@ Orang asing mulai mengirim pesan dan bahkan ada yang menyebut nama sekolahnya.
         {
           id: qid(),
           type: "mc",
-          context: `Kelas 6 diminta membuat ajakan agar teman-teman lebih aman dan bertanggung jawab saat memakai internet. Karya boleh berupa poster, slide, komik pendek, atau infografik mini.`,
+          context: `Kelas 5 diminta membuat ajakan agar teman-teman lebih aman dan bertanggung jawab saat memakai internet. Karya boleh berupa poster, slide, komik pendek, atau infografik mini.`,
           question: "Berdasarkan situasi tersebut, kampanye digital adalah....",
           options: [
             {
@@ -5627,7 +5587,7 @@ Orang asing mulai mengirim pesan dan bahkan ada yang menyebut nama sekolahnya.
           id: qid(),
           type: "mc",
           context: `Poster kampanye Nisa sudah bagus, tetapi di bagian bawah tertulis:
-"Dibuat oleh Nisa Putri, kelas 6B, SD Merdeka, 0812-xxxx-xxxx, alamat rumah: Jalan Melati 10."`,
+"Dibuat oleh Nisa Putri, kelas 5B, SD Merdeka, 0812-xxxx-xxxx, alamat rumah: Jalan Melati 10."`,
           question: "Revisi paling tepat sebelum poster itu dibagikan adalah....",
           options: [
             {
