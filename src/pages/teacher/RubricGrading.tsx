@@ -1619,19 +1619,6 @@ export default function RubricGrading() {
  currentSubmission?.submittedAt
  );
 
- const submissionDateText = useMemo(() => {
- const rawDate = currentSubmission?.submittedAt || currentProgress?.submittedAt;
- if (!rawDate) return '';
- try {
- const date = typeof rawDate === 'object' && 'seconds' in rawDate
- ? new Date(rawDate.seconds * 1000)
- : new Date(rawDate);
- return isNaN(date.getTime()) ? '' : date.toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' });
- } catch {
- return '';
- }
- }, [currentSubmission, currentProgress]);
-
  const evalQuestionsList = useMemo(() => {
  if (!activeStep || activeStep.type !== 'uji-pemahaman') return [];
  const questions = (activeStep as any).questions || [];
@@ -1932,19 +1919,6 @@ export default function RubricGrading() {
         <span>Karya/Jawaban siswa ini masih berupa DRAFT dan belum dikirim secara resmi.</span>
       </div>
     )}
-    {isCurrentSubmitted && (
-      <div className="flex items-center justify-between p-3.5 bg-emerald-50 rounded-xl text-emerald-800 text-xs font-bold border border-emerald-200 shadow-2xs">
-        <div className="flex items-center gap-2">
-          <CheckCircle2 size={16} className="text-emerald-600" />
-          <span>Siswa telah menyelesaikan dan mengirimkan evaluasi topik ini secara resmi.</span>
-        </div>
-        {submissionDateText && (
-          <span className="text-[11px] font-medium text-emerald-700 bg-emerald-100/60 px-2 py-0.5 rounded-lg border border-emerald-200">
-            {submissionDateText}
-          </span>
-        )}
-      </div>
-    )}
  
  {/* Step Tab selector */}
  {gradableSteps.length > 0 && (
@@ -2028,7 +2002,6 @@ export default function RubricGrading() {
                  : currentProgress?.quizCorrect !== undefined && currentProgress?.quizTotal
                  ? `${currentProgress.quizCorrect} dari ${currentProgress.quizTotal} soal pilihan ganda dijawab benar`
                  : `${quizScore}% penguasaan materi pada evaluasi ini`}
-               {submissionDateText && ` • Dikirim ${submissionDateText}`}
              </p>
            </div>
          </div>
